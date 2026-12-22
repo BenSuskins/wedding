@@ -21,7 +21,7 @@ RUN bun run build
 # Self-contained Prisma CLI for running migrations at startup.
 FROM oven/bun:1.4.4-alpine AS prisma-cli
 WORKDIR /opt/prisma-cli
-RUN bun add --exact --no-save prisma@7.7.0
+RUN bun add --exact --no-save prisma@7.10.1
 
 FROM node:24-alpine AS runner
 WORKDIR /app

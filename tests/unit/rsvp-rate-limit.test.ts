@@ -52,6 +52,24 @@ describe("in-memory rate limiter", () => {
     expect(limiter.consume("b").kind).toBe("allowed");
   });
 
+  it("forgets the least recently used key once it holds the maximum", () => {
+    const clock = createFakeClock(new Date("2026-05-01T00:00:00Z"));
+    const limiter = createInMemoryRateLimiter(clock, {
+      capacity: 1,
+      refillTokens: 1,
+      refillIntervalMs: 60_000,
+      maxKeys: 2,
+    });
+
+    limiter.consume("a");
+    limiter.consume("b");
+    limiter.consume("a");
+    limiter.consume("c");
+
+    expect(limiter.consume("a").kind).toBe("limited");
+    expect(limiter.consume("b").kind).toBe("allowed");
+  });
+
   it("reports a monotonic retry-after when the bucket is empty", () => {
     const clock = createFakeClock(new Date("2026-05-01T00:00:00Z"));
     const limiter = createInMemoryRateLimiter(clock, {

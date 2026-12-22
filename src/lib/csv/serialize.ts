@@ -7,8 +7,19 @@ export function formatCsvCell(value: CsvCell): string {
   return String(value);
 }
 
-export function escapeCsvField(value: CsvCell): string {
+// Spreadsheets run text that starts with these characters as a formula. Guests
+// type some of the exported text, so it gets a leading apostrophe instead.
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+function neutraliseFormula(value: CsvCell): string {
   const text = formatCsvCell(value);
+  return typeof value === "string" && FORMULA_START.test(text)
+    ? `'${text}`
+    : text;
+}
+
+export function escapeCsvField(value: CsvCell): string {
+  const text = neutraliseFormula(value);
   if (text.length === 0) return "";
   if (/[",\r\n]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;

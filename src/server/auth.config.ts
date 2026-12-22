@@ -17,7 +17,7 @@ export const authConfig: NextAuthConfig = {
       const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
       const isSignInPage = request.nextUrl.pathname === "/admin/sign-in";
       if (!isAdminRoute || isSignInPage) return true;
-      return !!auth;
+      return !!auth?.user;
     },
   },
 };

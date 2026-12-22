@@ -47,6 +47,9 @@ async function enforceRateLimit(
 ): Promise<RateLimitGate | RateLimitBlocked> {
   const ip = await resolveClientIp();
   const limiters = getRsvpRateLimiters();
+  // The limiter remembers its keys, so it only gets tokens that we signed.
+  if (buildSigner().verify(token).isErr())
+    return { ok: false, error: "This link is not valid." };
   const tokenResult = limiters.byToken.consume(token);
   if (tokenResult.kind === "limited") {
     const seconds = Math.ceil(tokenResult.retryAfterMs / 1000);

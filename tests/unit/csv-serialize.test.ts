@@ -16,6 +16,15 @@ describe("csv serialization", () => {
     expect(escapeCsvField("line1\r\nline2")).toBe('"line1\r\nline2"');
   });
 
+  it("stops text from running as a spreadsheet formula", () => {
+    expect(escapeCsvField("=1+1")).toBe("'=1+1");
+    expect(escapeCsvField("+1")).toBe("'+1");
+    expect(escapeCsvField("-1")).toBe("'-1");
+    expect(escapeCsvField("@SUM(A1)")).toBe("'@SUM(A1)");
+    expect(escapeCsvField('=A1,"x"')).toBe(`"'=A1,""x"""`);
+    expect(escapeCsvField(-1)).toBe("-1");
+  });
+
   it("renders nulls and undefined as empty and formats dates as ISO", () => {
     expect(escapeCsvField(null)).toBe("");
     expect(escapeCsvField(undefined)).toBe("");

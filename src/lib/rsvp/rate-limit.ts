@@ -12,7 +12,11 @@ export interface RateLimiterConfig {
   capacity: number;
   refillTokens: number;
   refillIntervalMs: number;
+  /** Callers choose the keys, so the number kept in memory is limited. */
+  maxKeys?: number;
 }
+
+const DEFAULT_MAX_KEYS = 10_000;
 
 interface BucketState {
   tokens: number;
@@ -33,12 +37,24 @@ export function createInMemoryRateLimiter(
     throw new Error("rate limiter refillIntervalMs must be positive");
   }
 
+  const maxKeys = config.maxKeys ?? DEFAULT_MAX_KEYS;
   const buckets = new Map<string, BucketState>();
   const refillRatePerMs = config.refillTokens / config.refillIntervalMs;
 
   function currentTokens(state: BucketState, nowMs: number): number {
     const elapsed = Math.max(0, nowMs - state.lastRefillMs);
     return Math.min(config.capacity, state.tokens + elapsed * refillRatePerMs);
+  }
+
+  // Re-inserting a key moves it to the end, so the first key is the least
+  // recently used.
+  function save(key: string, state: BucketState) {
+    buckets.delete(key);
+    if (buckets.size >= maxKeys) {
+      const [oldest] = buckets.keys();
+      if (oldest !== undefined) buckets.delete(oldest);
+    }
+    buckets.set(key, state);
   }
 
   return {
@@ -53,12 +69,12 @@ export function createInMemoryRateLimiter(
       if (available < cost) {
         const deficit = cost - available;
         const retryAfterMs = Math.ceil(deficit / refillRatePerMs);
-        buckets.set(key, { tokens: available, lastRefillMs: nowMs });
+        save(key, { tokens: available, lastRefillMs: nowMs });
         return { kind: "limited", retryAfterMs };
       }
 
       const remaining = available - cost;
-      buckets.set(key, { tokens: remaining, lastRefillMs: nowMs });
+      save(key, { tokens: remaining, lastRefillMs: nowMs });
       return { kind: "allowed", remaining: Math.floor(remaining) };
     },
   };
