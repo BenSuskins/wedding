@@ -4,10 +4,19 @@ import { useRef, type ChangeEvent, type ReactNode } from "react";
 
 import { webPath, type ImageLibrary } from "./use-image-library";
 
+/** Admins can type any URL, so markup characters are escaped and existing escapes are kept. */
+function encodedSource(source: string): string {
+  return encodeURI(source).replaceAll("%25", "%");
+}
+
 export function SettingImage({ src, alt }: { src: string; alt: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- admins can enter any URL, and next/image only allows hosts set at build time
-    <img src={src} alt={alt} className="h-full w-full object-cover" />
+    <img
+      src={encodedSource(src)}
+      alt={alt}
+      className="h-full w-full object-cover"
+    />
   );
 }
 
