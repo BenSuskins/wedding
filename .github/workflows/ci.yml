@@ -4,58 +4,52 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
 
+# A new push to a pull request cancels the run it replaces. Runs on main never
+# cancel each other, because a cancelled run could leave an image unpublished.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  lint-typecheck-build:
+  static:
     name: lint · typecheck · build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: bun install --frozen-lockfile
-      - run: bun run lint
-      - run: bun run typecheck
-      - run: bun run build
+    uses: ./.github/workflows/verify-js.yml
+    with:
+      node-version: '24'
+      scripts: |
+        bun run lint
+        bun run typecheck
+        bun run build
 
   unit:
     name: unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: bun install --frozen-lockfile
-      - run: bun run test
+    uses: ./.github/workflows/verify-js.yml
+    with:
+      node-version: '24'
+      scripts: |
+        bun run test
 
   contract:
     name: contract tests (Testcontainers)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: bun install --frozen-lockfile
-      - run: bun run test:contract
+    uses: ./.github/workflows/verify-js.yml
+    with:
+      node-version: '24'
+      scripts: |
+        bun run test:contract
 
   e2e:
     name: e2e (Playwright)
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
@@ -80,9 +74,9 @@ jobs:
       OIDC_CLIENT_SECRET: ci-client-secret
       PUBLIC_BASE_URL: http://localhost:3000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: bun install --frozen-lockfile
@@ -92,7 +86,7 @@ jobs:
 
       - name: Restore Playwright browsers cache
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -112,46 +106,33 @@ jobs:
 
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
 
-  docker-build:
-    name: docker image build
-    runs-on: ubuntu-latest
-    needs: [lint-typecheck-build, unit, contract]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  image:
+    name: docker image
+    needs: [static, unit, contract, e2e]
     permissions:
       contents: read
       packages: write
+    uses: ./.github/workflows/publish-container.yml
+    with:
+      image: ghcr.io/bensuskins/wedding
+      push: ${{ github.ref == 'refs/heads/main' }}
+      tags: |
+        latest
+        ${{ github.sha }}
+
+  # Always reports, so this is the one check to require before merging.
+  test:
+    if: always()
+    needs: [static, unit, contract, e2e, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Derive image metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest
-            type=sha,format=long
-
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
