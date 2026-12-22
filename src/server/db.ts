@@ -15,11 +15,7 @@ export function getPrismaClient(): PrismaClient {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set");
   }
-  if (process.env.NODE_ENV === "production") {
-    return createPrismaClient(connectionString);
-  }
-  if (!globalThis.__prisma) {
-    globalThis.__prisma = createPrismaClient(connectionString);
-  }
+  // Each client opens its own connection pool, so every request shares one.
+  globalThis.__prisma ??= createPrismaClient(connectionString);
   return globalThis.__prisma;
 }
