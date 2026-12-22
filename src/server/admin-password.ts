@@ -1,13 +1,9 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 
 import { systemClock, type Clock } from "@/lib/clock";
 import { createInMemoryRateLimiter } from "@/lib/rsvp/rate-limit";
 
 const ATTEMPTS_PER_MINUTE = 10;
-
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
-}
 
 /**
  * Checks sign-in attempts against the one shared admin password. The limit is
@@ -22,9 +18,13 @@ export function createAdminPasswordCheck(
     refillTokens: ATTEMPTS_PER_MINUTE,
     refillIntervalMs: 60_000,
   });
-  const expected = digest(password);
-  return (attempt) =>
-    limiter.consume("admin").kind === "allowed" &&
-    typeof attempt === "string" &&
-    timingSafeEqual(digest(attempt), expected);
+  const expected = Buffer.from(password);
+  return (attempt) => {
+    if (limiter.consume("admin").kind !== "allowed") return false;
+    if (typeof attempt !== "string") return false;
+    const actual = Buffer.from(attempt);
+    return (
+      actual.length === expected.length && timingSafeEqual(actual, expected)
+    );
+  };
 }
