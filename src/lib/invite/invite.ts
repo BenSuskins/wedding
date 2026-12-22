@@ -110,7 +110,9 @@ const guestUpdateSchema = guestInputSchema;
 export type CreateInviteInput = z.input<typeof createInviteSchema>;
 export type UpdateInviteCoreInput = z.input<typeof updateCoreSchema>;
 export type GuestInput = z.input<typeof guestInputSchema>;
-export type UpdateInvitePreferencesInput = z.input<typeof updatePreferencesSchema>;
+export type UpdateInvitePreferencesInput = z.input<
+  typeof updatePreferencesSchema
+>;
 
 function deriveInviteStatus(
   invitationSent: boolean,
@@ -133,7 +135,10 @@ export function listInvites(
           where: { deletedAt: null },
           select: {
             displayName: true,
-            rsvpResponses: { where: { deletedAt: null }, select: { attending: true } },
+            rsvpResponses: {
+              where: { deletedAt: null },
+              select: { attending: true },
+            },
           },
         },
         eventAllowances: { select: { event: { select: { title: true } } } },
@@ -253,7 +258,10 @@ export function createInvite(
           },
         },
         include: {
-          guests: { where: { deletedAt: null }, orderBy: { orderIndex: "asc" } },
+          guests: {
+            where: { deletedAt: null },
+            orderBy: { orderIndex: "asc" },
+          },
           eventAllowances: { select: { eventId: true } },
         },
       }),
@@ -271,7 +279,9 @@ export function updateInviteCore(
     ResultAsync.fromPromise(
       prisma.invite.update({ where: { id }, data }),
       (cause) =>
-        isPrismaKnownNotFound(cause) ? notFoundError("invite", id) : unexpectedError(cause),
+        isPrismaKnownNotFound(cause)
+          ? notFoundError("invite", id)
+          : unexpectedError(cause),
     ),
   );
 }
@@ -281,10 +291,15 @@ export function setInviteEventAllowances(
   id: string,
   eventIds: readonly string[],
 ): ResultAsync<InviteEventAllowanceRecord[], InviteError> {
-  const unique = Array.from(new Set(eventIds.map((value) => value.trim()).filter(Boolean)));
+  const unique = Array.from(
+    new Set(eventIds.map((value) => value.trim()).filter(Boolean)),
+  );
   return ResultAsync.fromPromise(
     prisma.$transaction(async (tx) => {
-      const invite = await tx.invite.findUnique({ where: { id }, select: { id: true } });
+      const invite = await tx.invite.findUnique({
+        where: { id },
+        select: { id: true },
+      });
       if (!invite) throw new InviteMissingError(id);
       await tx.inviteEventAllowance.deleteMany({ where: { inviteId: id } });
       if (unique.length > 0) {
@@ -298,7 +313,8 @@ export function setInviteEventAllowances(
       });
     }),
     (cause) => {
-      if (cause instanceof InviteMissingError) return notFoundError("invite", cause.inviteId);
+      if (cause instanceof InviteMissingError)
+        return notFoundError("invite", cause.inviteId);
       return unexpectedError(cause);
     },
   );
@@ -314,7 +330,9 @@ export function rotateInviteToken(
       data: { tokenVersion: { increment: 1 } },
     }),
     (cause) =>
-      isPrismaKnownNotFound(cause) ? notFoundError("invite", id) : unexpectedError(cause),
+      isPrismaKnownNotFound(cause)
+        ? notFoundError("invite", id)
+        : unexpectedError(cause),
   );
 }
 
@@ -327,7 +345,9 @@ export function deleteInvite(
       .update({ where: { id }, data: { deletedAt: new Date() } })
       .then(() => undefined),
     (cause) =>
-      isPrismaKnownNotFound(cause) ? notFoundError("invite", id) : unexpectedError(cause),
+      isPrismaKnownNotFound(cause)
+        ? notFoundError("invite", id)
+        : unexpectedError(cause),
   );
 }
 
@@ -366,7 +386,9 @@ export function updateGuest(
         },
       }),
       (cause) =>
-        isPrismaKnownNotFound(cause) ? notFoundError("guest", guestId) : unexpectedError(cause),
+        isPrismaKnownNotFound(cause)
+          ? notFoundError("guest", guestId)
+          : unexpectedError(cause),
     ),
   );
 }
@@ -380,7 +402,9 @@ export function updateInvitePreferences(
     ResultAsync.fromPromise(
       prisma.invite.update({ where: { id }, data }),
       (cause) =>
-        isPrismaKnownNotFound(cause) ? notFoundError("invite", id) : unexpectedError(cause),
+        isPrismaKnownNotFound(cause)
+          ? notFoundError("invite", id)
+          : unexpectedError(cause),
     ),
   );
 }
@@ -392,10 +416,15 @@ export function softDeleteGuest(
 ): ResultAsync<void, GuestError> {
   return ResultAsync.fromPromise(
     prisma.guest
-      .update({ where: { id: guestId, inviteId }, data: { deletedAt: new Date() } })
+      .update({
+        where: { id: guestId, inviteId },
+        data: { deletedAt: new Date() },
+      })
       .then(() => undefined),
     (cause) =>
-      isPrismaKnownNotFound(cause) ? notFoundError("guest", guestId) : unexpectedError(cause),
+      isPrismaKnownNotFound(cause)
+        ? notFoundError("guest", guestId)
+        : unexpectedError(cause),
   );
 }
 

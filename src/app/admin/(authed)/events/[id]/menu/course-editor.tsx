@@ -39,16 +39,28 @@ export function CourseEditor({ eventId, course }: CourseEditorProps) {
           </li>
         ))}
         {course.options.length === 0 ? (
-          <li className="py-3 text-sm text-[color:var(--color-muted)]">No options yet.</li>
+          <li className="py-3 text-sm text-[color:var(--color-muted)]">
+            No options yet.
+          </li>
         ) : null}
       </ul>
 
-      <AddOption eventId={eventId} courseId={course.id} nextOrderIndex={course.options.length} />
+      <AddOption
+        eventId={eventId}
+        courseId={course.id}
+        nextOrderIndex={course.options.length}
+      />
     </article>
   );
 }
 
-function CourseHeader({ eventId, course }: { eventId: string; course: MenuCourseRecord }) {
+function CourseHeader({
+  eventId,
+  course,
+}: {
+  eventId: string;
+  course: MenuCourseRecord;
+}) {
   const bound = async (prev: MenuFormState, data: FormData) =>
     updateMenuCourseAction(eventId, course.id, prev, data);
   const [state, action, isPending] = useActionState(bound, initialState);
@@ -146,7 +158,12 @@ function OptionRow({
       </button>
       <button
         type="submit"
-        formAction={deleteMenuOptionAction.bind(null, eventId, courseId, optionId)}
+        formAction={deleteMenuOptionAction.bind(
+          null,
+          eventId,
+          courseId,
+          optionId,
+        )}
         className="rounded border border-red-300 px-3 py-1 text-sm text-red-800 hover:bg-red-50"
       >
         Remove

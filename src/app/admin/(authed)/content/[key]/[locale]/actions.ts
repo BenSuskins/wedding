@@ -32,7 +32,10 @@ export async function saveContentBlock(
 
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return { error: `Save failed: ${result.error.kind}` };
   }

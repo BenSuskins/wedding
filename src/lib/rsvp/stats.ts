@@ -76,39 +76,40 @@ export function getEventBreakdown(
 export function getDashboardStats(
   prisma: PrismaClient,
 ): ResultAsync<DashboardStats, UnexpectedError> {
+  const active = { deletedAt: null };
+  const activeGuest = { ...active, invite: active };
+  const hasResponded = { rsvpResponses: { some: active } };
+  const countResponses = (attending: boolean) =>
+    prisma.rsvpResponse.count({
+      where: { ...active, attending, guest: activeGuest },
+    });
   return ResultAsync.fromPromise(
     Promise.all([
-      prisma.invite.count({ where: { deletedAt: null } }),
+      prisma.invite.count({ where: active }),
       prisma.invite.count({
-        where: {
-          deletedAt: null,
-          guests: {
-            some: { deletedAt: null, rsvpResponses: { some: { deletedAt: null } } },
-          },
-        },
+        where: { ...active, guests: { some: { ...active, ...hasResponded } } },
       }),
-      prisma.guest.count({ where: { deletedAt: null, invite: { deletedAt: null } } }),
-      prisma.guest.count({
-        where: {
-          deletedAt: null,
-          invite: { deletedAt: null },
-          rsvpResponses: { some: { deletedAt: null } },
-        },
-      }),
-      prisma.rsvpResponse.count({
-        where: { deletedAt: null, attending: true, guest: { deletedAt: null, invite: { deletedAt: null } } },
-      }),
-      prisma.rsvpResponse.count({
-        where: { deletedAt: null, attending: false, guest: { deletedAt: null, invite: { deletedAt: null } } },
-      }),
+      prisma.guest.count({ where: activeGuest }),
+      prisma.guest.count({ where: { ...activeGuest, ...hasResponded } }),
+      countResponses(true),
+      countResponses(false),
     ]),
     unexpectedError,
-  ).map(([totalInvites, invitesResponded, totalGuests, guestsResponded, guestsAttending, guestsDeclined]) => ({
-    totalInvites,
-    invitesResponded,
-    totalGuests,
-    guestsResponded,
-    guestsAttending,
-    guestsDeclined,
-  }));
+  ).map(
+    ([
+      totalInvites,
+      invitesResponded,
+      totalGuests,
+      guestsResponded,
+      guestsAttending,
+      guestsDeclined,
+    ]) => ({
+      totalInvites,
+      invitesResponded,
+      totalGuests,
+      guestsResponded,
+      guestsAttending,
+      guestsDeclined,
+    }),
+  );
 }

@@ -18,9 +18,12 @@ export interface InviteCoreFormProps {
   events: ReadonlyArray<{ id: string; title: string }>;
 }
 
-export function InviteCoreForm({ action, initial, events }: InviteCoreFormProps) {
+export function InviteCoreForm({
+  action,
+  initial,
+  events,
+}: InviteCoreFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
-  const allowedIds = new Set(initial.eventIds);
 
   return (
     <form action={formAction} className="mt-4 space-y-6">
@@ -47,7 +50,11 @@ export function InviteCoreForm({ action, initial, events }: InviteCoreFormProps)
             Plus-one
           </span>
           <label className="mt-3 inline-flex items-center gap-2">
-            <input type="checkbox" name="plusOneAllowed" defaultChecked={initial.plusOneAllowed} />
+            <input
+              type="checkbox"
+              name="plusOneAllowed"
+              defaultChecked={initial.plusOneAllowed}
+            />
             Allow +1
           </label>
         </div>
@@ -56,7 +63,11 @@ export function InviteCoreForm({ action, initial, events }: InviteCoreFormProps)
             Invitation
           </span>
           <label className="mt-3 inline-flex items-center gap-2">
-            <input type="checkbox" name="invitationSent" defaultChecked={initial.invitationSent} />
+            <input
+              type="checkbox"
+              name="invitationSent"
+              defaultChecked={initial.invitationSent}
+            />
             Sent
           </label>
         </div>
@@ -78,30 +89,7 @@ export function InviteCoreForm({ action, initial, events }: InviteCoreFormProps)
         />
       </div>
 
-      <fieldset>
-        <legend className="text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-          Events this invite can RSVP to
-        </legend>
-        {events.length === 0 ? (
-          <p className="mt-2 text-sm text-[color:var(--color-muted)]">No events created yet.</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {events.map((event) => (
-              <li key={event.id}>
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="eventIds"
-                    value={event.id}
-                    defaultChecked={allowedIds.has(event.id)}
-                  />
-                  {event.title}
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-      </fieldset>
+      <EventChoices events={events} selectedIds={initial.eventIds} />
 
       {state.error ? (
         <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -117,5 +105,40 @@ export function InviteCoreForm({ action, initial, events }: InviteCoreFormProps)
         {isPending ? "Saving…" : "Save settings"}
       </button>
     </form>
+  );
+}
+
+type EventChoicesProps = Pick<InviteCoreFormProps, "events"> & {
+  selectedIds: string[];
+};
+
+function EventChoices({ events, selectedIds }: EventChoicesProps) {
+  return (
+    <fieldset>
+      <legend className="text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+        Events this invite can RSVP to
+      </legend>
+      {events.length === 0 ? (
+        <p className="mt-2 text-sm text-[color:var(--color-muted)]">
+          No events created yet.
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {events.map((event) => (
+            <li key={event.id}>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="eventIds"
+                  value={event.id}
+                  defaultChecked={selectedIds.includes(event.id)}
+                />
+                {event.title}
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
   );
 }

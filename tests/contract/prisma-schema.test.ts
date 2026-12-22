@@ -1,20 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  startPrismaTestHarness,
-  type PrismaTestHarness,
-} from "../support/prisma-testcontainer";
+import { setUpPrismaHarness } from "../support/prisma-testcontainer";
 
 describe("prisma schema contract", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   it("round-trips an invite with guests, event allowance, and RSVP", async () => {
     const { prisma } = harness;

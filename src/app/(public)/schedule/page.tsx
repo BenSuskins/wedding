@@ -31,11 +31,16 @@ export default async function SchedulePage() {
     <section className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="font-serif text-4xl">Schedule</h1>
       {events.length === 0 ? (
-        <p className="mt-6 text-[color:var(--color-muted)]">The schedule will appear here soon.</p>
+        <p className="mt-6 text-[color:var(--color-muted)]">
+          The schedule will appear here soon.
+        </p>
       ) : (
         <ol className="mt-10 space-y-12">
           {events.map((event) => (
-            <li key={event.id} className="border-l-2 border-[color:var(--color-eucalyptus)] pl-6">
+            <li
+              key={event.id}
+              className="border-l-2 border-[color:var(--color-eucalyptus)] pl-6"
+            >
               <h2 className="font-serif text-2xl">{event.title}</h2>
               <p className="mt-1 text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                 {formatTimeRange(event.startsAt, event.endsAt)}

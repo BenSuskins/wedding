@@ -44,7 +44,10 @@ export function createInMemoryRateLimiter(
   return {
     consume(key, cost = 1) {
       const nowMs = clock.now().getTime();
-      const existing = buckets.get(key) ?? { tokens: config.capacity, lastRefillMs: nowMs };
+      const existing = buckets.get(key) ?? {
+        tokens: config.capacity,
+        lastRefillMs: nowMs,
+      };
       const available = currentTokens(existing, nowMs);
 
       if (available < cost) {

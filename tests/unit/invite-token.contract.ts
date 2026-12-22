@@ -13,7 +13,10 @@ export function runInviteTokenSignerContract(
 
       const result = signer.verify(token);
       expect(result.isOk()).toBe(true);
-      expect(result._unsafeUnwrap()).toEqual({ inviteId: "inv_123", tokenVersion: 1 });
+      expect(result._unsafeUnwrap()).toEqual({
+        inviteId: "inv_123",
+        tokenVersion: 1,
+      });
     });
 
     it("distinguishes signatures across token versions", () => {
@@ -35,7 +38,7 @@ export function runInviteTokenSignerContract(
       const result = signer.verify(tampered);
       expect(result.isErr()).toBe(true);
       const kind = result._unsafeUnwrapErr().kind;
-      expect(kind === "signature_mismatch" || kind === "malformed").toBe(true);
+      expect(["signature_mismatch", "malformed"]).toContain(kind);
     });
 
     it("rejects a token with the wrong number of segments as malformed", () => {

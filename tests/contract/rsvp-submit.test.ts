@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createFakeClock } from "@/lib/clock";
 import { createInvite } from "@/lib/invite/invite";
@@ -7,12 +7,15 @@ import { addPlusOneGuest } from "@/lib/rsvp/plus-one";
 import { submitRsvp } from "@/lib/rsvp/submit";
 
 import {
-  startPrismaTestHarness,
+  setUpPrismaHarness,
   type PrismaTestHarness,
 } from "../support/prisma-testcontainer";
 
-async function createEvent(harness: PrismaTestHarness, slug: string) {
-  return harness.prisma.event.create({
+async function createEvent(
+  { prisma }: Pick<PrismaTestHarness, "prisma">,
+  slug: string,
+) {
+  return prisma.event.create({
     data: {
       slug,
       title: slug,
@@ -25,15 +28,7 @@ async function createEvent(harness: PrismaTestHarness, slug: string) {
 }
 
 describe("rsvp submit service", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   beforeEach(async () => {
     await harness.prisma.rsvpMenuSelection.deleteMany({});
@@ -61,7 +56,10 @@ describe("rsvp submit service", () => {
     const guest = invite.guests[0]!;
 
     const course = (
-      await createMenuCourse(harness.prisma, { eventId: event.id, title: "Main" })
+      await createMenuCourse(harness.prisma, {
+        eventId: event.id,
+        title: "Main",
+      })
     )._unsafeUnwrap();
     const option = (
       await createMenuOption(harness.prisma, course.id, { label: "Salmon" })
@@ -152,7 +150,10 @@ describe("rsvp submit service", () => {
       where: { inviteId: invite.id },
       orderBy: { occurredAt: "asc" },
     });
-    expect(auditRows.map((row) => row.action)).toEqual(["create_rsvp", "update_rsvp"]);
+    expect(auditRows.map((row) => row.action)).toEqual([
+      "create_rsvp",
+      "update_rsvp",
+    ]);
   });
 
   it("rejects submissions past the deadline", async () => {
@@ -231,7 +232,9 @@ describe("rsvp submit service", () => {
       })
     )._unsafeUnwrap();
     const foreignOption = (
-      await createMenuOption(harness.prisma, foreignCourse.id, { label: "Nope" })
+      await createMenuOption(harness.prisma, foreignCourse.id, {
+        label: "Nope",
+      })
     )._unsafeUnwrap();
 
     const clock = createFakeClock(new Date("2026-05-01T00:00:00Z"));
@@ -243,7 +246,9 @@ describe("rsvp submit service", () => {
         guestId: invite.guests[0]!.id,
         eventId: event.id,
         attending: true,
-        menuSelections: [{ courseId: foreignCourse.id, optionId: foreignOption.id }],
+        menuSelections: [
+          { courseId: foreignCourse.id, optionId: foreignOption.id },
+        ],
         actor: { kind: "guest_token", ref: invite.id },
       },
       null,

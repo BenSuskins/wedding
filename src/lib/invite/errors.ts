@@ -7,16 +7,10 @@ export type InviteTokenVerificationError =
   | { kind: "token_version_stale" };
 
 export type InviteError =
-  | NotFoundError<"invite">
-  | ValidationError
-  | UnexpectedError;
+  NotFoundError<"invite"> | ValidationError | UnexpectedError;
 
 export type InviteLookupError =
-  | NotFoundError<"invite">
-  | InviteTokenVerificationError
-  | UnexpectedError;
+  NotFoundError<"invite"> | InviteTokenVerificationError | UnexpectedError;
 
 export type GuestError =
-  | NotFoundError<"guest">
-  | ValidationError
-  | UnexpectedError;
+  NotFoundError<"guest"> | ValidationError | UnexpectedError;

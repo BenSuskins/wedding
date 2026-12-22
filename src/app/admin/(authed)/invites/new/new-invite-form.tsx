@@ -88,7 +88,8 @@ export function NewInviteForm({ action, events }: NewInviteFormProps) {
         </fieldset>
       ) : (
         <p className="text-sm text-[color:var(--color-muted)]">
-          No events created yet — you can add event allowances after creating events.
+          No events created yet — you can add event allowances after creating
+          events.
         </p>
       )}
 

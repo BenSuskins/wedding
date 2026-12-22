@@ -19,12 +19,35 @@ const ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
   "avif",
 ]);
 
+function extensionOf(name: string): string {
+  return name.split(".").pop()?.toLowerCase() ?? "";
+}
+
+function problemWith(file: File): string | null {
+  const isImage =
+    file.type.startsWith("image/") ||
+    ALLOWED_EXTENSIONS.has(extensionOf(file.name));
+  if (!isImage) return "Only image files are allowed";
+  if (file.size > MAX_BYTES)
+    return `File must be under ${MAX_BYTES / 1024 / 1024} MB`;
+  return null;
+}
+
+function uniqueFilename(name: string): string {
+  const rawExt = extensionOf(name);
+  const base = sanitiseBasename(path.basename(name, `.${rawExt}`));
+  const ext = ALLOWED_EXTENSIONS.has(rawExt) ? rawExt : "jpg";
+  return `${crypto.randomUUID().slice(0, 8)}-${base}.${ext}`;
+}
+
 function sanitiseBasename(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40) || "upload";
 }
 
 function getUploadDir(): string {
-  return process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
+  return (
+    process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads")
+  );
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
@@ -37,7 +60,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     formData = await req.formData();
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
 
   const file = formData.get("file");
@@ -45,26 +71,12 @@ export async function POST(req: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
 
-  const rawExt = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const hasImageMime = file.type.startsWith("image/");
-  const hasAllowedExt = ALLOWED_EXTENSIONS.has(rawExt);
-
-  if (!hasImageMime && !hasAllowedExt) {
-    return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
+  const problem = problemWith(file);
+  if (problem) {
+    return NextResponse.json({ error: problem }, { status: 400 });
   }
 
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: `File must be under ${MAX_BYTES / 1024 / 1024} MB` },
-      { status: 400 },
-    );
-  }
-
-  const ext = hasAllowedExt ? rawExt : "jpg";
-  const rawBase = path.basename(file.name, `.${rawExt}`);
-  const safeBase = sanitiseBasename(rawBase);
-  const uniquePrefix = crypto.randomUUID().slice(0, 8);
-  const filename = `${uniquePrefix}-${safeBase}.${ext}`;
+  const filename = uniqueFilename(file.name);
 
   const uploadDir = getUploadDir();
   await fs.mkdir(uploadDir, { recursive: true });

@@ -1,5 +1,9 @@
 import { listImageAssets } from "@/lib/content/image-asset";
-import { listSiteSettings, type SiteSettingRecord } from "@/lib/content/site-setting";
+import {
+  listSiteSettings,
+  type SiteSettingKey,
+  type SiteSettingRecord,
+} from "@/lib/content/site-setting";
 import { getPrismaClient } from "@/server/db";
 
 import { ImagePickerForm } from "./image-picker-form";
@@ -17,16 +21,76 @@ function toDatetimeLocal(isoDate: string): string {
   return local.toISOString().slice(0, 16);
 }
 
-function SectionHeader({ title, description }: { title: string; description?: string }) {
+function SectionHeader({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
   return (
     <div className="border-b border-[color:var(--color-ink)]/10 pb-2">
       <h3 className="font-serif text-lg">{title}</h3>
       {description && (
-        <p className="mt-0.5 text-sm text-[color:var(--color-muted)]">{description}</p>
+        <p className="mt-0.5 text-sm text-[color:var(--color-muted)]">
+          {description}
+        </p>
       )}
     </div>
   );
 }
+
+type TextField = {
+  settingKey: SiteSettingKey;
+  label: string;
+  inputType: "text" | "datetime-local";
+};
+
+const keyDetails: TextField[] = [
+  {
+    settingKey: "site_title",
+    label: "Couple names (site title)",
+    inputType: "text",
+  },
+  { settingKey: "logo_text", label: "Nav logo text", inputType: "text" },
+  {
+    settingKey: "wedding_date",
+    label: "Wedding date",
+    inputType: "datetime-local",
+  },
+  {
+    settingKey: "rsvp_deadline",
+    label: "RSVP deadline",
+    inputType: "datetime-local",
+  },
+];
+
+const advanced: TextField[] = [
+  { settingKey: "page_title", label: "Browser tab title", inputType: "text" },
+  {
+    settingKey: "meta_description",
+    label: "Meta description",
+    inputType: "text",
+  },
+  {
+    settingKey: "hero_pretitle",
+    label: "Hero pre-title text",
+    inputType: "text",
+  },
+  {
+    settingKey: "rsvp_heading",
+    label: "RSVP section heading",
+    inputType: "text",
+  },
+];
+
+const sectionImages: { settingKey: SiteSettingKey; label: string }[] = [
+  { settingKey: "ceremony_image_path", label: "Ceremony venue image" },
+  { settingKey: "reception_image_path", label: "Reception venue image" },
+  { settingKey: "travel_image_path", label: "Travel section image" },
+];
+
+type Settings = Map<string, SiteSettingRecord>;
 
 export default async function AdminSettingsPage() {
   const prisma = getPrismaClient();
@@ -34,29 +98,13 @@ export default async function AdminSettingsPage() {
     listSiteSettings(prisma),
     listImageAssets(prisma),
   ]);
-
   if (settingsResult.isErr()) {
     throw new Error(`Failed to load settings: ${settingsResult.error.kind}`);
   }
-
-  const byKey = new Map<string, SiteSettingRecord>(
+  const settings: Settings = new Map(
     settingsResult.value.map((row) => [row.key, row]),
   );
   const assets = assetsResult.isOk() ? assetsResult.value : [];
-
-  const siteTitle = byKey.get("site_title");
-  const logoText = byKey.get("logo_text");
-  const weddingDate = byKey.get("wedding_date");
-  const rsvpDeadline = byKey.get("rsvp_deadline");
-  const heroImage = byKey.get("hero_image_path");
-  const heroImages = byKey.get("hero_image_paths");
-  const ceremonyImage = byKey.get("ceremony_image_path");
-  const receptionImage = byKey.get("reception_image_path");
-  const travelImage = byKey.get("travel_image_path");
-  const pageTitle = byKey.get("page_title");
-  const metaDescription = byKey.get("meta_description");
-  const heroPretitle = byKey.get("hero_pretitle");
-  const rsvpHeading = byKey.get("rsvp_heading");
 
   return (
     <section className="max-w-3xl space-y-10">
@@ -64,55 +112,14 @@ export default async function AdminSettingsPage() {
         <h2 className="font-serif text-3xl">Settings</h2>
       </header>
 
-      {/* Key details */}
       <div className="space-y-4">
         <SectionHeader
           title="Key details"
           description="Couple names, dates, and the nav logo shown across the site."
         />
-        <SettingForm
-          settingKey="site_title"
-          label="Couple names (site title)"
-          inputType="text"
-          currentValue={
-            siteTitle && siteTitle.key === "site_title" ? siteTitle.value.title : ""
-          }
-          updatedAt={siteTitle?.updatedAt ?? null}
-        />
-        <SettingForm
-          settingKey="logo_text"
-          label="Nav logo text"
-          inputType="text"
-          currentValue={
-            logoText && logoText.key === "logo_text" ? logoText.value.text : ""
-          }
-          updatedAt={logoText?.updatedAt ?? null}
-        />
-        <SettingForm
-          settingKey="wedding_date"
-          label="Wedding date"
-          inputType="datetime-local"
-          currentValue={
-            weddingDate && weddingDate.key === "wedding_date"
-              ? toDatetimeLocal(weddingDate.value.isoDate)
-              : ""
-          }
-          updatedAt={weddingDate?.updatedAt ?? null}
-        />
-        <SettingForm
-          settingKey="rsvp_deadline"
-          label="RSVP deadline"
-          inputType="datetime-local"
-          currentValue={
-            rsvpDeadline && rsvpDeadline.key === "rsvp_deadline"
-              ? toDatetimeLocal(rsvpDeadline.value.isoDate)
-              : ""
-          }
-          updatedAt={rsvpDeadline?.updatedAt ?? null}
-        />
+        <TextFields fields={keyDetails} settings={settings} />
       </div>
 
-      {/* Images */}
       <div className="space-y-4">
         <SectionHeader
           title="Images"
@@ -122,94 +129,68 @@ export default async function AdminSettingsPage() {
           settingKey="hero_image_paths"
           label="Hero images (slideshow)"
           description="One image is shown at random on each page load. With a single image selected, it always shows that one."
-          currentPaths={
-            heroImages && heroImages.key === "hero_image_paths"
-              ? heroImages.value.paths
-              : heroImage && heroImage.key === "hero_image_path" && heroImage.value.path
-                ? [heroImage.value.path]
-                : []
-          }
+          currentPaths={heroImagePaths(settings)}
           initialAssets={assets}
-          updatedAt={heroImages?.updatedAt ?? null}
+          updatedAt={settings.get("hero_image_paths")?.updatedAt ?? null}
         />
-        <ImagePickerForm
-          settingKey="ceremony_image_path"
-          label="Ceremony venue image"
-          currentPath={
-            ceremonyImage && ceremonyImage.key === "ceremony_image_path"
-              ? ceremonyImage.value.path
-              : ""
-          }
-          initialAssets={assets}
-          updatedAt={ceremonyImage?.updatedAt ?? null}
-        />
-        <ImagePickerForm
-          settingKey="reception_image_path"
-          label="Reception venue image"
-          currentPath={
-            receptionImage && receptionImage.key === "reception_image_path"
-              ? receptionImage.value.path
-              : ""
-          }
-          initialAssets={assets}
-          updatedAt={receptionImage?.updatedAt ?? null}
-        />
-        <ImagePickerForm
-          settingKey="travel_image_path"
-          label="Travel section image"
-          currentPath={
-            travelImage && travelImage.key === "travel_image_path" ? travelImage.value.path : ""
-          }
-          initialAssets={assets}
-          updatedAt={travelImage?.updatedAt ?? null}
-        />
+        {sectionImages.map(({ settingKey, label }) => (
+          <ImagePickerForm
+            key={settingKey}
+            settingKey={settingKey}
+            label={label}
+            currentPath={currentText(settings.get(settingKey))}
+            initialAssets={assets}
+            updatedAt={settings.get(settingKey)?.updatedAt ?? null}
+          />
+        ))}
       </div>
 
-      {/* Advanced */}
       <div className="space-y-4">
         <SectionHeader
           title="Advanced"
           description="Browser tab, SEO meta tags, and page copy."
         />
-        <SettingForm
-          settingKey="page_title"
-          label="Browser tab title"
-          inputType="text"
-          currentValue={
-            pageTitle && pageTitle.key === "page_title" ? pageTitle.value.title : ""
-          }
-          updatedAt={pageTitle?.updatedAt ?? null}
-        />
-        <SettingForm
-          settingKey="meta_description"
-          label="Meta description"
-          inputType="text"
-          currentValue={
-            metaDescription && metaDescription.key === "meta_description"
-              ? metaDescription.value.description
-              : ""
-          }
-          updatedAt={metaDescription?.updatedAt ?? null}
-        />
-        <SettingForm
-          settingKey="hero_pretitle"
-          label="Hero pre-title text"
-          inputType="text"
-          currentValue={
-            heroPretitle && heroPretitle.key === "hero_pretitle" ? heroPretitle.value.text : ""
-          }
-          updatedAt={heroPretitle?.updatedAt ?? null}
-        />
-        <SettingForm
-          settingKey="rsvp_heading"
-          label="RSVP section heading"
-          inputType="text"
-          currentValue={
-            rsvpHeading && rsvpHeading.key === "rsvp_heading" ? rsvpHeading.value.text : ""
-          }
-          updatedAt={rsvpHeading?.updatedAt ?? null}
-        />
+        <TextFields fields={advanced} settings={settings} />
       </div>
     </section>
   );
+}
+
+function TextFields({
+  fields,
+  settings,
+}: {
+  fields: TextField[];
+  settings: Settings;
+}) {
+  return fields.map((field) => {
+    const row = settings.get(field.settingKey);
+    return (
+      <SettingForm
+        key={field.settingKey}
+        {...field}
+        currentValue={currentText(row)}
+        updatedAt={row?.updatedAt ?? null}
+      />
+    );
+  });
+}
+
+/** A setting as the text its form field starts with. */
+function currentText(row: SiteSettingRecord | undefined): string {
+  if (!row) return "";
+  const { value } = row;
+  if ("isoDate" in value) return toDatetimeLocal(value.isoDate);
+  if ("title" in value) return value.title;
+  if ("text" in value) return value.text;
+  if ("description" in value) return value.description;
+  return "path" in value ? value.path : "";
+}
+
+/** The slideshow, or the single hero image that was set before it existed. */
+function heroImagePaths(settings: Settings): string[] {
+  const slideshow = settings.get("hero_image_paths");
+  if (slideshow && "paths" in slideshow.value) return slideshow.value.paths;
+  const single = currentText(settings.get("hero_image_path"));
+  return single ? [single] : [];
 }

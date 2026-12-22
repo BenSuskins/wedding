@@ -36,13 +36,27 @@ export function EventForm({ action, initial, submitLabel }: EventFormProps) {
   return (
     <form action={formAction} className="mt-8 space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
-        <Field label="Title" name="title" defaultValue={initial?.title} issue={issueFor(state, "title")} required />
-        <Field label="Slug" name="slug" defaultValue={initial?.slug} issue={issueFor(state, "slug")} required />
+        <Field
+          label="Title"
+          name="title"
+          defaultValue={initial?.title}
+          issue={issueFor(state, "title")}
+          required
+        />
+        <Field
+          label="Slug"
+          name="slug"
+          defaultValue={initial?.slug}
+          issue={issueFor(state, "slug")}
+          required
+        />
         <Field
           label="Starts at"
           name="startsAt"
           type="datetime-local"
-          defaultValue={initial ? toLocalInputValue(initial.startsAt) : undefined}
+          defaultValue={
+            initial ? toLocalInputValue(initial.startsAt) : undefined
+          }
           issue={issueFor(state, "startsAt")}
           required
         />
@@ -101,20 +115,7 @@ export function EventForm({ action, initial, submitLabel }: EventFormProps) {
         />
       </div>
 
-      {state.error ? (
-        <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-          <p>{state.error}</p>
-          {state.issues ? (
-            <ul className="mt-1 list-disc pl-5">
-              {state.issues.map((issue, index) => (
-                <li key={`${issue.path}-${index}`}>
-                  <strong>{issue.path || "form"}:</strong> {issue.message}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
+      <FormErrors state={state} />
 
       <button
         type="submit"
@@ -124,6 +125,24 @@ export function EventForm({ action, initial, submitLabel }: EventFormProps) {
         {isPending ? "Saving…" : submitLabel}
       </button>
     </form>
+  );
+}
+
+function FormErrors({ state }: { state: EventFormState }) {
+  if (!state.error) return null;
+  return (
+    <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p>{state.error}</p>
+      {state.issues ? (
+        <ul className="mt-1 list-disc pl-5">
+          {state.issues.map((issue, index) => (
+            <li key={`${issue.path}-${index}`}>
+              <strong>{issue.path || "form"}:</strong> {issue.message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -137,7 +156,15 @@ interface FieldProps {
   issue?: string;
 }
 
-function Field({ label, name, type = "text", defaultValue, required, min, issue }: FieldProps) {
+function Field({
+  label,
+  name,
+  type = "text",
+  defaultValue,
+  required,
+  min,
+  issue,
+}: FieldProps) {
   return (
     <div>
       <label

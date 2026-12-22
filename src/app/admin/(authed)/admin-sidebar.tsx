@@ -18,7 +18,15 @@ const SITE_NAV = [
   { href: "/admin/theme", label: "Theme" },
 ] as const;
 
-function NavLink({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) {
+function NavLink({
+  href,
+  label,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  onClick?: () => void;
+}) {
   const pathname = usePathname();
   const isActive = pathname === href || pathname.startsWith(href + "/");
   return (
@@ -85,7 +93,12 @@ function SidebarNav({
           </p>
           <ul className="space-y-0.5">
             {GUEST_NAV.map((item) => (
-              <NavLink key={item.href} href={item.href} label={item.label} onClick={onNavClick} />
+              <NavLink
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                onClick={onNavClick}
+              />
             ))}
           </ul>
         </div>
@@ -96,13 +109,20 @@ function SidebarNav({
           </p>
           <ul className="space-y-0.5">
             {SITE_NAV.map((item) => (
-              <NavLink key={item.href} href={item.href} label={item.label} onClick={onNavClick} />
+              <NavLink
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                onClick={onNavClick}
+              />
             ))}
           </ul>
         </div>
       </nav>
 
-      <div className="border-t border-[color:var(--color-ink)]/10 px-4 py-4">{footer}</div>
+      <div className="border-t border-[color:var(--color-ink)]/10 px-4 py-4">
+        {footer}
+      </div>
     </>
   );
 }
@@ -132,7 +152,15 @@ export function AdminSidebar({
           className="flex h-8 w-8 items-center justify-center rounded text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)] transition-colors"
           aria-label="Open navigation"
         >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
             <line x1="2" y1="4.5" x2="16" y2="4.5" />
             <line x1="2" y1="9" x2="16" y2="9" />
             <line x1="2" y1="13.5" x2="16" y2="13.5" />
@@ -161,13 +189,25 @@ export function AdminSidebar({
             className="flex h-8 w-8 items-center justify-center rounded text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)] transition-colors"
             aria-label="Close navigation"
           >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            >
               <line x1="1" y1="1" x2="13" y2="13" />
               <line x1="13" y1="1" x2="1" y2="13" />
             </svg>
           </button>
         </div>
-        <SidebarNav logoText={logoText} footer={footer} onNavClick={() => setMobileOpen(false)} />
+        <SidebarNav
+          logoText={logoText}
+          footer={footer}
+          onNavClick={() => setMobileOpen(false)}
+        />
       </aside>
 
       {/* Desktop sidebar */}

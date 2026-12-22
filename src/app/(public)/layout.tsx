@@ -37,14 +37,28 @@ const navLinks: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/#faq", label: "FAQs" },
 ];
 
-export default async function PublicLayout({ children }: { children: ReactNode }) {
-  const [logoText, coupleNames] = await Promise.all([resolveLogoText(), resolveCoupleNames()]);
+export default async function PublicLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [logoText, coupleNames] = await Promise.all([
+    resolveLogoText(),
+    resolveCoupleNames(),
+  ]);
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--color-paper)", color: "var(--color-ink)" }}>
+    <div
+      className="min-h-screen"
+      style={{ background: "var(--color-paper)", color: "var(--color-ink)" }}
+    >
       <header
         className="border-b border-[color:var(--color-ink)]/10 px-[clamp(1.5rem,5vw,4rem)] py-5"
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
       >
         <Link
           href="/"

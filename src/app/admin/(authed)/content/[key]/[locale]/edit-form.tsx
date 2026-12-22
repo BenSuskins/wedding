@@ -13,8 +13,16 @@ export interface EditFormProps {
 
 const initialState: SaveContentBlockState = {};
 
-export function ContentBlockEditForm({ contentKey, locale, initialTitle, initialBody }: EditFormProps) {
-  const [state, formAction, isPending] = useActionState(saveContentBlock, initialState);
+export function ContentBlockEditForm({
+  contentKey,
+  locale,
+  initialTitle,
+  initialBody,
+}: EditFormProps) {
+  const [state, formAction, isPending] = useActionState(
+    saveContentBlock,
+    initialState,
+  );
   const isNew = locale === "";
 
   return (
@@ -22,7 +30,10 @@ export function ContentBlockEditForm({ contentKey, locale, initialTitle, initial
       <input type="hidden" name="key" value={contentKey} />
       {isNew ? (
         <div>
-          <label htmlFor="locale" className="block text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+          <label
+            htmlFor="locale"
+            className="block text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]"
+          >
             Locale code
           </label>
           <input
@@ -38,7 +49,10 @@ export function ContentBlockEditForm({ contentKey, locale, initialTitle, initial
       )}
 
       <div>
-        <label htmlFor="title" className="block text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+        <label
+          htmlFor="title"
+          className="block text-sm uppercase tracking-[0.2em] text-[color:var(--color-muted)]"
+        >
           Title
         </label>
         <input

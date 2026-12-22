@@ -6,7 +6,11 @@ interface LanguageToggleProps {
   onChange: (locale: string) => void;
 }
 
-export function LanguageToggle({ locales, locale, onChange }: LanguageToggleProps) {
+export function LanguageToggle({
+  locales,
+  locale,
+  onChange,
+}: LanguageToggleProps) {
   return (
     <div
       className="flex items-center rounded-full border border-[color:var(--color-cornflower)]/30 p-[3px] text-[0.7rem] font-[600] tracking-[0.1em]"
@@ -21,7 +25,10 @@ export function LanguageToggle({ locales, locale, onChange }: LanguageToggleProp
           className="rounded-full px-3 py-1 uppercase transition-colors"
           style={
             locale === lang
-              ? { background: "var(--color-cornflower)", color: "var(--color-paper)" }
+              ? {
+                  background: "var(--color-cornflower)",
+                  color: "var(--color-paper)",
+                }
               : { color: "var(--color-cornflower)", opacity: 0.6 }
           }
         >

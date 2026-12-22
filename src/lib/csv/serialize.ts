@@ -16,7 +16,10 @@ export function escapeCsvField(value: CsvCell): string {
   return text;
 }
 
-export function writeCsv(headers: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<CsvCell>>): string {
+export function writeCsv(
+  headers: ReadonlyArray<string>,
+  rows: ReadonlyArray<ReadonlyArray<CsvCell>>,
+): string {
   const lines: string[] = [];
   lines.push(headers.map(escapeCsvField).join(","));
   for (const row of rows) {

@@ -7,15 +7,13 @@ export interface AdminIdentity {
 }
 
 export async function requireAdminIdentity(): Promise<AdminIdentity> {
-  const session = await auth();
-  if (!session?.user?.adminUserId) {
+  const user = (await auth())?.user;
+  if (!user?.adminUserId || !user.oidcSub) {
     throw new Error("Admin identity required but no session is active");
   }
-  const label =
-    session.user.email ?? session.user.name ?? session.user.oidcSub ?? session.user.adminUserId;
   return {
-    adminUserId: session.user.adminUserId,
-    oidcSub: session.user.oidcSub,
-    label,
+    adminUserId: user.adminUserId,
+    oidcSub: user.oidcSub,
+    label: user.email ?? user.name ?? user.oidcSub,
   };
 }

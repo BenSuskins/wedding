@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 
-export function CopyLinkButton({ value, label = "Copy link" }: { value: string; label?: string }) {
+export function CopyLinkButton({
+  value,
+  label = "Copy link",
+}: {
+  value: string;
+  label?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   const handleClick = async () => {
@@ -20,7 +26,7 @@ export function CopyLinkButton({ value, label = "Copy link" }: { value: string; 
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onClick={() => void handleClick()}
       className="rounded border border-[color:var(--color-ink)]/20 px-3 py-1 text-sm hover:bg-[color:var(--color-ink)]/5"
     >
       {copied ? "Copied" : label}

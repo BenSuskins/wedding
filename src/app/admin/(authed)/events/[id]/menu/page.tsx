@@ -15,7 +15,11 @@ interface Params {
   id: string;
 }
 
-export default async function EventMenuPage({ params }: { params: Promise<Params> }) {
+export default async function EventMenuPage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
   const { id } = await params;
   const [eventResult, coursesResult] = await Promise.all([
     getEventById(getPrismaClient(), id),
@@ -55,29 +59,40 @@ export default async function EventMenuPage({ params }: { params: Promise<Params
       <section className="space-y-4">
         <h3 className="font-serif text-xl">Courses for this event</h3>
         {eventCourses.length === 0 ? (
-          <p className="text-sm text-[color:var(--color-muted)]">No courses yet.</p>
+          <p className="text-sm text-[color:var(--color-muted)]">
+            No courses yet.
+          </p>
         ) : (
           <div className="space-y-4">
             {eventCourses.map((course) => (
-              <CourseEditor key={course.id} eventId={event.id} course={course} />
+              <CourseEditor
+                key={course.id}
+                eventId={event.id}
+                course={course}
+              />
             ))}
           </div>
         )}
-        <NewCourseForm eventId={event.id} nextOrderIndex={eventCourses.length} />
+        <NewCourseForm
+          eventId={event.id}
+          nextOrderIndex={eventCourses.length}
+        />
       </section>
 
       {globalCourses.length > 0 ? (
         <section className="space-y-4">
           <h3 className="font-serif text-xl">Global courses</h3>
           <p className="text-xs text-[color:var(--color-muted)]">
-            Shared across all events. Edit them from the event they were created under.
+            Shared across all events. Edit them from the event they were created
+            under.
           </p>
           <ul className="mt-2 divide-y divide-[color:var(--color-ink)]/10 rounded border border-[color:var(--color-ink)]/10">
             {globalCourses.map((course) => (
               <li key={course.id} className="px-4 py-3 text-sm">
                 <span className="font-serif text-base">{course.title}</span>
                 <span className="ml-3 text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                  {course.options.length} option{course.options.length === 1 ? "" : "s"}
+                  {course.options.length} option
+                  {course.options.length === 1 ? "" : "s"}
                 </span>
               </li>
             ))}

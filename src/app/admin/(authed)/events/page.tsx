@@ -32,11 +32,15 @@ export default async function AdminEventsPage() {
       ) : (
         <ul className="mt-8 divide-y divide-[color:var(--color-ink)]/10">
           {events.map((event) => (
-            <li key={event.id} className="flex items-center justify-between py-4">
+            <li
+              key={event.id}
+              className="flex items-center justify-between py-4"
+            >
               <div>
                 <div className="font-serif text-lg">{event.title}</div>
                 <div className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                  {event.slug} · {event.startsAt.toLocaleString("en-GB")} · order {event.orderIndex}
+                  {event.slug} · {event.startsAt.toLocaleString("en-GB")} ·
+                  order {event.orderIndex}
                 </div>
               </div>
               <div className="flex items-center gap-2">

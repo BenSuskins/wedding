@@ -2,7 +2,11 @@ import { notFound } from "next/navigation";
 
 import { systemClock } from "@/lib/clock";
 import { createHmacInviteTokenSigner } from "@/lib/invite-token";
-import { loadRsvpStateByToken, type RsvpLoadedState } from "@/lib/rsvp/load";
+import {
+  loadRsvpStateByToken,
+  type EventWithMenuCourses,
+  type RsvpLoadedState,
+} from "@/lib/rsvp/load";
 import { getInviteTokenSecret } from "@/server/env";
 import { getPrismaClient } from "@/server/db";
 
@@ -17,10 +21,19 @@ interface Params {
   token: string;
 }
 
-export default async function RsvpPage({ params }: { params: Promise<Params> }) {
+export default async function RsvpPage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
   const { token } = await params;
   const signer = createHmacInviteTokenSigner(getInviteTokenSecret());
-  const result = await loadRsvpStateByToken(getPrismaClient(), signer, systemClock, token);
+  const result = await loadRsvpStateByToken(
+    getPrismaClient(),
+    signer,
+    systemClock,
+    token,
+  );
 
   if (result.isErr()) {
     if (
@@ -58,29 +71,12 @@ export default async function RsvpPage({ params }: { params: Promise<Params> }) 
       ) : (
         <div className="space-y-10">
           {state.events.map((event) => (
-            <section key={event.id} className="space-y-4">
-              <div className="border-b border-[color:var(--color-ink)]/10 pb-2">
-                <h2 className="font-serif text-2xl">{event.title}</h2>
-                <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                  {formatEventWhen(event.startsAt, event.endsAt)} · {event.locationName}
-                </p>
-              </div>
-              <div className="space-y-4">
-                {state.guests.map((guest) => (
-                  <GuestResponseForm
-                    key={`${guest.id}-${event.id}`}
-                    token={token}
-                    guestId={guest.id}
-                    guestName={guest.displayName}
-                    eventId={event.id}
-                    eventTitle={event.title}
-                    courses={event.courses}
-                    existing={findExisting(state, guest.id, event.id)}
-                    disabled={locked}
-                  />
-                ))}
-              </div>
-            </section>
+            <EventResponses
+              key={event.id}
+              token={token}
+              event={event}
+              state={state}
+            />
           ))}
         </div>
       )}
@@ -88,8 +84,8 @@ export default async function RsvpPage({ params }: { params: Promise<Params> }) 
       <section className="space-y-3">
         <h3 className="font-serif text-xl">Dietary &amp; Song Request</h3>
         <p className="text-sm text-[color:var(--color-muted)]">
-          Let us know about any allergies or dietary requirements, and feel free to suggest a song
-          for the reception.
+          Let us know about any allergies or dietary requirements, and feel free
+          to suggest a song for the reception.
         </p>
         <InvitePreferencesForm
           token={token}
@@ -105,8 +101,8 @@ export default async function RsvpPage({ params }: { params: Promise<Params> }) 
         <section className="space-y-3">
           <h3 className="font-serif text-xl">Plus-one</h3>
           <p className="text-sm text-[color:var(--color-muted)]">
-            You&apos;re welcome to bring a guest. Add their name below and they&apos;ll appear as
-            their own line above.
+            You&apos;re welcome to bring a guest. Add their name below and
+            they&apos;ll appear as their own line above.
           </p>
           <PlusOneForm token={token} disabled={locked} />
         </section>
@@ -115,11 +111,48 @@ export default async function RsvpPage({ params }: { params: Promise<Params> }) 
   );
 }
 
+type EventResponsesProps = {
+  token: string;
+  event: EventWithMenuCourses;
+  state: RsvpLoadedState;
+};
+
+function EventResponses({ token, event, state }: EventResponsesProps) {
+  return (
+    <section className="space-y-4">
+      <div className="border-b border-[color:var(--color-ink)]/10 pb-2">
+        <h2 className="font-serif text-2xl">{event.title}</h2>
+        <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+          {formatEventWhen(event.startsAt, event.endsAt)} · {event.locationName}
+        </p>
+      </div>
+      <div className="space-y-4">
+        {state.guests.map((guest) => (
+          <GuestResponseForm
+            key={`${guest.id}-${event.id}`}
+            token={token}
+            guestId={guest.id}
+            guestName={guest.displayName}
+            eventId={event.id}
+            eventTitle={event.title}
+            courses={event.courses}
+            existing={findExisting(state, guest.id, event.id)}
+            disabled={state.deadline.kind === "locked"}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function findExisting(
   state: RsvpLoadedState,
   guestId: string,
   eventId: string,
-): { attending: boolean; selections: ReadonlyArray<{ courseId: string; optionId: string }> } | null {
+): {
+  attending: boolean;
+  selections: ReadonlyArray<{ courseId: string; optionId: string }>;
+} | null {
   const response = state.responses.find(
     (entry) => entry.guestId === guestId && entry.eventId === eventId,
   );
@@ -131,8 +164,8 @@ function DeadlineNotice({ state }: { state: RsvpLoadedState }) {
   if (state.deadline.kind === "locked") {
     return (
       <p className="text-sm text-[color:var(--color-muted)]">
-        RSVPs closed on {formatFullDate(state.deadline.deadline)}. You can still see what you
-        submitted, but changes are no longer possible.
+        RSVPs closed on {formatFullDate(state.deadline.deadline)}. You can still
+        see what you submitted, but changes are no longer possible.
       </p>
     );
   }
@@ -151,8 +184,8 @@ function ExpiredLinkNotice() {
     <div className="mx-auto max-w-xl px-6 py-16 text-center">
       <h1 className="font-serif text-3xl">This link has been replaced</h1>
       <p className="mt-3 text-sm text-[color:var(--color-muted)]">
-        Please use the most recent link sent to you. If you&apos;re not sure, reach out to the
-        couple.
+        Please use the most recent link sent to you. If you&apos;re not sure,
+        reach out to the couple.
       </p>
     </div>
   );

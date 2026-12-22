@@ -14,7 +14,11 @@ interface Params {
   id: string;
 }
 
-export default async function EditEventPage({ params }: { params: Promise<Params> }) {
+export default async function EditEventPage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
   const { id } = await params;
   const result = await getEventById(getPrismaClient(), id);
   if (result.isErr()) {
@@ -23,7 +27,10 @@ export default async function EditEventPage({ params }: { params: Promise<Params
   }
 
   const event = result.value;
-  const boundAction = async (prev: EventFormState, data: FormData): Promise<EventFormState> => {
+  const boundAction = async (
+    prev: EventFormState,
+    data: FormData,
+  ): Promise<EventFormState> => {
     "use server";
     return updateEventAction(id, prev, data);
   };

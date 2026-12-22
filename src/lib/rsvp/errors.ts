@@ -1,11 +1,11 @@
 import type { NotFoundError, SiteSettingError } from "@/lib/content/errors";
 import type { UnexpectedError, ValidationError } from "@/lib/result";
 
-export type DeadlineError = Exclude<SiteSettingError, NotFoundError<"site_setting">> | UnexpectedError;
+export type DeadlineError =
+  Exclude<SiteSettingError, NotFoundError<"site_setting">> | UnexpectedError;
 
 export type DeadlineStatus =
-  | { kind: "open"; deadline: Date | null }
-  | { kind: "locked"; deadline: Date };
+  { kind: "open"; deadline: Date | null } | { kind: "locked"; deadline: Date };
 
 export type MenuCourseError =
   | NotFoundError<"menu_course">

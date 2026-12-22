@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   createMenuCourse,
@@ -12,12 +12,15 @@ import {
 } from "@/lib/rsvp/menu";
 
 import {
-  startPrismaTestHarness,
+  setUpPrismaHarness,
   type PrismaTestHarness,
 } from "../support/prisma-testcontainer";
 
-async function createEvent(harness: PrismaTestHarness, slug: string) {
-  return harness.prisma.event.create({
+async function createEvent(
+  { prisma }: Pick<PrismaTestHarness, "prisma">,
+  slug: string,
+) {
+  return prisma.event.create({
     data: {
       slug,
       title: slug,
@@ -30,15 +33,7 @@ async function createEvent(harness: PrismaTestHarness, slug: string) {
 }
 
 describe("menu course and option service", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   beforeEach(async () => {
     await harness.prisma.menuOption.deleteMany({});
@@ -57,11 +52,19 @@ describe("menu course and option service", () => {
     )._unsafeUnwrap();
 
     await createMenuOption(harness.prisma, course.id, { label: "Salmon" });
-    await createMenuOption(harness.prisma, course.id, { label: "Beef", orderIndex: 1 });
+    await createMenuOption(harness.prisma, course.id, {
+      label: "Beef",
+      orderIndex: 1,
+    });
 
-    const listed = (await listMenuCoursesForEvent(harness.prisma, event.id))._unsafeUnwrap();
+    const listed = (
+      await listMenuCoursesForEvent(harness.prisma, event.id)
+    )._unsafeUnwrap();
     expect(listed).toHaveLength(1);
-    expect(listed[0]?.options.map((option) => option.label)).toEqual(["Salmon", "Beef"]);
+    expect(listed[0]?.options.map((option) => option.label)).toEqual([
+      "Salmon",
+      "Beef",
+    ]);
   });
 
   it("also lists global courses alongside event-scoped ones", async () => {
@@ -73,14 +76,19 @@ describe("menu course and option service", () => {
       })
     )._unsafeUnwrap();
 
-    const listed = (await listMenuCoursesForEvent(harness.prisma, event.id))._unsafeUnwrap();
+    const listed = (
+      await listMenuCoursesForEvent(harness.prisma, event.id)
+    )._unsafeUnwrap();
     expect(listed.some((course) => course.id === global.id)).toBe(true);
   });
 
   it("updates and deletes courses and options", async () => {
     const event = await createEvent(harness, "reception");
     const course = (
-      await createMenuCourse(harness.prisma, { eventId: event.id, title: "Starter" })
+      await createMenuCourse(harness.prisma, {
+        eventId: event.id,
+        title: "Starter",
+      })
     )._unsafeUnwrap();
     const option = (
       await createMenuOption(harness.prisma, course.id, { label: "Soup" })
@@ -105,10 +113,18 @@ describe("menu course and option service", () => {
     expect(relabeled.label).toBe("Tomato soup");
     expect(relabeled.description).toBe("vegan");
 
-    const deletedOption = await deleteMenuOption(harness.prisma, option.id, course.id);
+    const deletedOption = await deleteMenuOption(
+      harness.prisma,
+      option.id,
+      course.id,
+    );
     expect(deletedOption.isOk()).toBe(true);
 
-    const deletedCourse = await deleteMenuCourse(harness.prisma, course.id, event.id);
+    const deletedCourse = await deleteMenuCourse(
+      harness.prisma,
+      course.id,
+      event.id,
+    );
     expect(deletedCourse.isOk()).toBe(true);
 
     const fetched = await getMenuCourseById(harness.prisma, course.id);

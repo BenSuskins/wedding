@@ -2,7 +2,11 @@
 
 import { useActionState } from "react";
 
-import { emptyRsvpActionState, type RsvpActionState } from "./rsvp-action-state";
+import { RsvpActionMessage } from "./rsvp-action-message";
+import {
+  emptyRsvpActionState,
+  type RsvpActionState,
+} from "./rsvp-action-state";
 import { addPlusOneAction } from "./actions";
 
 interface PlusOneFormProps {
@@ -13,7 +17,10 @@ interface PlusOneFormProps {
 export function PlusOneForm({ token, disabled }: PlusOneFormProps) {
   const bound = async (prev: RsvpActionState, data: FormData) =>
     addPlusOneAction(token, prev, data);
-  const [state, action, isPending] = useActionState(bound, emptyRsvpActionState);
+  const [state, action, isPending] = useActionState(
+    bound,
+    emptyRsvpActionState,
+  );
 
   return (
     <form
@@ -41,11 +48,7 @@ export function PlusOneForm({ token, disabled }: PlusOneFormProps) {
         {isPending ? "Adding…" : "Add"}
       </button>
       <div aria-live="polite" className="basis-full text-sm">
-        {state.error ? (
-          <span className="text-red-700">{state.error}</span>
-        ) : state.notice ? (
-          <span className="text-[color:var(--color-muted)]">{state.notice}</span>
-        ) : null}
+        <RsvpActionMessage state={state} />
       </div>
     </form>
   );

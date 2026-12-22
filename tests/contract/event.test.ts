@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   createEvent,
@@ -9,10 +9,7 @@ import {
   updateEvent,
 } from "@/lib/content/event";
 
-import {
-  startPrismaTestHarness,
-  type PrismaTestHarness,
-} from "../support/prisma-testcontainer";
+import { setUpPrismaHarness } from "../support/prisma-testcontainer";
 
 const validInput = {
   slug: "ceremony",
@@ -27,15 +24,7 @@ const validInput = {
 };
 
 describe("event service", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   beforeEach(async () => {
     await harness.prisma.event.deleteMany({});

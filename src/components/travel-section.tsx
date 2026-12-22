@@ -11,7 +11,8 @@ interface TravelSectionProps {
 export function TravelSection({ contentByLocale }: TravelSectionProps) {
   const locales = Object.keys(contentByLocale);
   const [locale, setLocale] = useState(locales[0] ?? "en");
-  const content = contentByLocale[locale] ?? contentByLocale[locales[0] ?? "en"];
+  const content =
+    contentByLocale[locale] ?? contentByLocale[locales[0] ?? "en"];
 
   return (
     <div>
@@ -23,7 +24,11 @@ export function TravelSection({ contentByLocale }: TravelSectionProps) {
           Getting Here &amp; Staying Over
         </p>
         {locales.length > 1 && (
-          <LanguageToggle locales={locales} locale={locale} onChange={setLocale} />
+          <LanguageToggle
+            locales={locales}
+            locale={locale}
+            onChange={setLocale}
+          />
         )}
       </div>
       <h2
@@ -35,7 +40,9 @@ export function TravelSection({ contentByLocale }: TravelSectionProps) {
           marginBottom: "1.5rem",
         }}
       >
-        Travel &amp;<br />Accommodation
+        Travel &amp;
+        <br />
+        Accommodation
       </h2>
       <div
         className="max-w-[46ch] text-[length:clamp(1rem,0.95rem+0.25vw,1.125rem)] leading-[1.65] text-[color:var(--color-muted)]"

@@ -7,8 +7,8 @@ export default function AdminExportPage() {
       <header>
         <h2 className="font-serif text-3xl">Export RSVPs</h2>
         <p className="mt-2 text-[color:var(--color-muted)]">
-          Download a CSV snapshot of every guest&rsquo;s RSVP, menu selections, allergies, and song
-          request. One row per guest per allowed event.
+          Download a CSV snapshot of every guest&rsquo;s RSVP, menu selections,
+          allergies, and song request. One row per guest per allowed event.
         </p>
       </header>
       <div className="rounded border border-[color:var(--color-ink)]/10 p-5">

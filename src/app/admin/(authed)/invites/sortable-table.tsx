@@ -15,24 +15,25 @@ const STATUS_ORDER: Record<InviteStatus, number> = {
   declined: 3,
 };
 
-const statusBadge: Record<InviteStatus, { label: string; className: string }> = {
-  not_sent: {
-    label: "Not sent",
-    className: "bg-gray-100 text-gray-600 border border-gray-200",
-  },
-  awaiting: {
-    label: "Awaiting",
-    className: "bg-yellow-50 text-yellow-800 border border-yellow-200",
-  },
-  responded: {
-    label: "Responded",
-    className: "bg-green-50 text-green-800 border border-green-200",
-  },
-  declined: {
-    label: "Declined",
-    className: "bg-red-50 text-red-800 border border-red-200",
-  },
-};
+const statusBadge: Record<InviteStatus, { label: string; className: string }> =
+  {
+    not_sent: {
+      label: "Not sent",
+      className: "bg-gray-100 text-gray-600 border border-gray-200",
+    },
+    awaiting: {
+      label: "Awaiting",
+      className: "bg-yellow-50 text-yellow-800 border border-yellow-200",
+    },
+    responded: {
+      label: "Responded",
+      className: "bg-green-50 text-green-800 border border-green-200",
+    },
+    declined: {
+      label: "Declined",
+      className: "bg-red-50 text-red-800 border border-red-200",
+    },
+  };
 
 export type InviteRow = {
   id: string;
@@ -42,25 +43,43 @@ export type InviteRow = {
   status: InviteStatus;
 };
 
-function SortIndicator({ column, sortColumn, sortDirection }: { column: SortColumn; sortColumn: SortColumn; sortDirection: SortDirection }) {
+function SortIndicator({
+  column,
+  sortColumn,
+  sortDirection,
+}: {
+  column: SortColumn;
+  sortColumn: SortColumn;
+  sortDirection: SortDirection;
+}) {
   if (column !== sortColumn) {
     return <span className="ml-1 opacity-30">↕</span>;
   }
   return <span className="ml-1">{sortDirection === "asc" ? "↑" : "↓"}</span>;
 }
 
-function sortInvites(invites: InviteRow[], column: SortColumn, direction: SortDirection): InviteRow[] {
+function sortInvites(
+  invites: InviteRow[],
+  column: SortColumn,
+  direction: SortDirection,
+): InviteRow[] {
   const multiplier = direction === "asc" ? 1 : -1;
   return [...invites].sort((a, b) => {
     switch (column) {
       case "names":
-        return multiplier * a.guestNames.join(", ").localeCompare(b.guestNames.join(", "));
+        return (
+          multiplier *
+          a.guestNames.join(", ").localeCompare(b.guestNames.join(", "))
+        );
       case "guestCount":
         return multiplier * (a.activeGuestCount - b.activeGuestCount);
       case "status":
         return multiplier * (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
       case "events":
-        return multiplier * a.eventTitles.join(", ").localeCompare(b.eventTitles.join(", "));
+        return (
+          multiplier *
+          a.eventTitles.join(", ").localeCompare(b.eventTitles.join(", "))
+        );
     }
   });
 }
@@ -80,7 +99,8 @@ export function SortableInvitesTable({ invites }: { invites: InviteRow[] }) {
 
   const sorted = sortInvites(invites, sortColumn, sortDirection);
 
-  const thClass = "py-2 cursor-pointer select-none hover:text-[color:var(--color-ink)] transition-colors";
+  const thClass =
+    "py-2 cursor-pointer select-none hover:text-[color:var(--color-ink)] transition-colors";
 
   return (
     <div className="mt-8 overflow-x-auto">
@@ -88,16 +108,42 @@ export function SortableInvitesTable({ invites }: { invites: InviteRow[] }) {
         <thead className="border-b border-[color:var(--color-ink)]/10 uppercase tracking-[0.2em] text-xs text-[color:var(--color-muted)]">
           <tr>
             <th className={thClass} onClick={() => handleSort("names")}>
-              Names <SortIndicator column="names" sortColumn={sortColumn} sortDirection={sortDirection} />
+              Names{" "}
+              <SortIndicator
+                column="names"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+              />
             </th>
-            <th className={`${thClass} w-20`} onClick={() => handleSort("guestCount")}>
-              # Guests <SortIndicator column="guestCount" sortColumn={sortColumn} sortDirection={sortDirection} />
+            <th
+              className={`${thClass} w-20`}
+              onClick={() => handleSort("guestCount")}
+            >
+              # Guests{" "}
+              <SortIndicator
+                column="guestCount"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+              />
             </th>
             <th className={thClass} onClick={() => handleSort("events")}>
-              Events <SortIndicator column="events" sortColumn={sortColumn} sortDirection={sortDirection} />
+              Events{" "}
+              <SortIndicator
+                column="events"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+              />
             </th>
-            <th className={`${thClass} w-28`} onClick={() => handleSort("status")}>
-              Status <SortIndicator column="status" sortColumn={sortColumn} sortDirection={sortDirection} />
+            <th
+              className={`${thClass} w-28`}
+              onClick={() => handleSort("status")}
+            >
+              Status{" "}
+              <SortIndicator
+                column="status"
+                sortColumn={sortColumn}
+                sortDirection={sortDirection}
+              />
             </th>
             <th className="py-2 text-right">Actions</th>
           </tr>
@@ -107,11 +153,15 @@ export function SortableInvitesTable({ invites }: { invites: InviteRow[] }) {
             const badge = statusBadge[invite.status];
             return (
               <tr key={invite.id}>
-                <td className="py-3 font-serif">{invite.guestNames.join(", ")}</td>
+                <td className="py-3 font-serif">
+                  {invite.guestNames.join(", ")}
+                </td>
                 <td className="py-3">{invite.activeGuestCount}</td>
                 <td className="py-3">{invite.eventTitles.join(", ")}</td>
                 <td className="py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}
+                  >
                     {badge.label}
                   </span>
                 </td>

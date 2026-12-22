@@ -42,7 +42,9 @@ interface RateLimitBlocked {
   error: string;
 }
 
-async function enforceRateLimit(token: string): Promise<RateLimitGate | RateLimitBlocked> {
+async function enforceRateLimit(
+  token: string,
+): Promise<RateLimitGate | RateLimitBlocked> {
   const ip = await resolveClientIp();
   const limiters = getRsvpRateLimiters();
   const tokenResult = limiters.byToken.consume(token);
@@ -53,7 +55,10 @@ async function enforceRateLimit(token: string): Promise<RateLimitGate | RateLimi
   const ipResult = limiters.byIp.consume(ip);
   if (ipResult.kind === "limited") {
     const seconds = Math.ceil(ipResult.retryAfterMs / 1000);
-    return { ok: false, error: `Too many attempts from this connection. Try again in ${seconds}s.` };
+    return {
+      ok: false,
+      error: `Too many attempts from this connection. Try again in ${seconds}s.`,
+    };
   }
   return { ok: true };
 }
@@ -68,18 +73,28 @@ async function resolveInviteFromToken(token: string) {
   const invite = await prisma.invite.findUnique({
     where: { id: verification.value.inviteId },
     include: {
-      guests: { where: { deletedAt: null }, select: { id: true, isPlusOne: true } },
+      guests: {
+        where: { deletedAt: null },
+        select: { id: true, isPlusOne: true },
+      },
       eventAllowances: { select: { eventId: true } },
     },
   });
-  if (!invite) return { ok: false as const, error: "This invite no longer exists." };
+  if (!invite)
+    return { ok: false as const, error: "This invite no longer exists." };
   if (invite.tokenVersion !== verification.value.tokenVersion) {
-    return { ok: false as const, error: "This link has been replaced. Please use the latest one." };
+    return {
+      ok: false as const,
+      error: "This link has been replaced. Please use the latest one.",
+    };
   }
   return { ok: true as const, invite };
 }
 
-function parseMenuSelections(formData: FormData, courseIds: string[]): MenuSelectionInput[] {
+function parseMenuSelections(
+  formData: FormData,
+  courseIds: string[],
+): MenuSelectionInput[] {
   const selections: MenuSelectionInput[] = [];
   for (const courseId of courseIds) {
     const optionId = formData.get(`menu:${courseId}`);
@@ -244,4 +259,3 @@ export async function addPlusOneAction(
   revalidatePath(`/rsvp/${token}`);
   return { notice: "Plus-one added." };
 }
-

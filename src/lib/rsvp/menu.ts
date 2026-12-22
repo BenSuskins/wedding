@@ -24,9 +24,7 @@ export interface MenuCourseRecord {
 }
 
 const courseInputSchema = z.object({
-  eventId: z
-    .union([z.string().trim().min(1), z.null()])
-    .default(null),
+  eventId: z.union([z.string().trim().min(1), z.null()]).default(null),
   title: z.string().trim().min(1, "title is required").max(200),
   orderIndex: z.coerce.number().int().min(0).default(0),
 });
@@ -116,7 +114,8 @@ export function updateMenuCourse(
         include: { options: true },
       }),
       (cause) => {
-        if (isPrismaKnownNotFound(cause)) return notFoundError("menu_course", id);
+        if (isPrismaKnownNotFound(cause))
+          return notFoundError("menu_course", id);
         if (isPrismaForeignKeyViolation(cause)) {
           return notFoundError("event", data.eventId ?? "");
         }
@@ -134,7 +133,9 @@ export function deleteMenuCourse(
   return ResultAsync.fromPromise(
     prisma.menuCourse.delete({ where: { id, eventId } }).then(() => undefined),
     (cause) =>
-      isPrismaKnownNotFound(cause) ? notFoundError("menu_course", id) : unexpectedError(cause),
+      isPrismaKnownNotFound(cause)
+        ? notFoundError("menu_course", id)
+        : unexpectedError(cause),
   );
 }
 
@@ -180,7 +181,9 @@ export function updateMenuOption(
         },
       }),
       (cause) =>
-        isPrismaKnownNotFound(cause) ? notFoundError("menu_option", id) : unexpectedError(cause),
+        isPrismaKnownNotFound(cause)
+          ? notFoundError("menu_option", id)
+          : unexpectedError(cause),
     ).map(toOptionRecord),
   );
 }
@@ -193,7 +196,9 @@ export function deleteMenuOption(
   return ResultAsync.fromPromise(
     prisma.menuOption.delete({ where: { id, courseId } }).then(() => undefined),
     (cause) =>
-      isPrismaKnownNotFound(cause) ? notFoundError("menu_option", id) : unexpectedError(cause),
+      isPrismaKnownNotFound(cause)
+        ? notFoundError("menu_option", id)
+        : unexpectedError(cause),
   );
 }
 
@@ -204,10 +209,14 @@ export function getMenuCourseById(
   return ResultAsync.fromPromise(
     prisma.menuCourse.findUnique({
       where: { id },
-      include: { options: { orderBy: [{ orderIndex: "asc" }, { label: "asc" }] } },
+      include: {
+        options: { orderBy: [{ orderIndex: "asc" }, { label: "asc" }] },
+      },
     }),
     unexpectedError,
-  ).andThen((row) => (row ? ok(toCourseRecord(row)) : err(notFoundError("menu_course", id))));
+  ).andThen((row) =>
+    row ? ok(toCourseRecord(row)) : err(notFoundError("menu_course", id)),
+  );
 }
 
 interface CourseRow {

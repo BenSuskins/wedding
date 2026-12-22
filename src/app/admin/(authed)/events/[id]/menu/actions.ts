@@ -24,7 +24,10 @@ function revalidateEventMenu(eventId: string): void {
   revalidatePath(`/admin/events/${eventId}/menu`);
 }
 
-function parseCourseInput(formData: FormData, eventId: string): MenuCourseInput {
+function parseCourseInput(
+  formData: FormData,
+  eventId: string,
+): MenuCourseInput {
   return {
     eventId,
     title: String(formData.get("title") ?? ""),
@@ -56,10 +59,16 @@ export async function createMenuCourseAction(
   formData: FormData,
 ): Promise<MenuFormState> {
   await requireAdminIdentity();
-  const result = await createMenuCourse(getPrismaClient(), parseCourseInput(formData, eventId));
+  const result = await createMenuCourse(
+    getPrismaClient(),
+    parseCourseInput(formData, eventId),
+  );
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return errorFromResultKind(result.error.kind, "Course");
   }
@@ -82,7 +91,10 @@ export async function updateMenuCourseAction(
   );
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return errorFromResultKind(result.error.kind, "Course");
   }
@@ -116,7 +128,10 @@ export async function createMenuOptionAction(
   );
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return errorFromResultKind(result.error.kind, "Option");
   }
@@ -140,7 +155,10 @@ export async function updateMenuOptionAction(
   );
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return errorFromResultKind(result.error.kind, "Option");
   }

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { errAsync, okAsync, ResultAsync } from "neverthrow";
+import { errAsync, okAsync, type ResultAsync } from "neverthrow";
 
 import { getSiteSetting } from "@/lib/content/site-setting";
 import type { Clock } from "@/lib/clock";
@@ -26,10 +26,14 @@ export function getRsvpDeadlineStatus(
   clock: Clock,
 ): ResultAsync<DeadlineStatus, DeadlineError> {
   return getSiteSetting(prisma, "rsvp_deadline")
-    .map((record) => computeDeadlineStatus(new Date(record.value.isoDate), clock.now()))
+    .map((record) =>
+      computeDeadlineStatus(new Date(record.value.isoDate), clock.now()),
+    )
     .orElse((error) => {
       if (error.kind === "not_found") {
-        return okAsync<DeadlineStatus, DeadlineError>(computeDeadlineStatus(null, clock.now()));
+        return okAsync<DeadlineStatus, DeadlineError>(
+          computeDeadlineStatus(null, clock.now()),
+        );
       }
       return errAsync<DeadlineStatus, DeadlineError>(error);
     });

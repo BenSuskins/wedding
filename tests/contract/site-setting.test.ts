@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   getSiteSetting,
@@ -6,21 +6,10 @@ import {
   setSiteSetting,
 } from "@/lib/content/site-setting";
 
-import {
-  startPrismaTestHarness,
-  type PrismaTestHarness,
-} from "../support/prisma-testcontainer";
+import { setUpPrismaHarness } from "../support/prisma-testcontainer";
 
 describe("site setting service", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   beforeEach(async () => {
     await harness.prisma.siteSetting.deleteMany({});
@@ -39,9 +28,13 @@ describe("site setting service", () => {
   });
 
   it("round-trips the hero slideshow image list", async () => {
-    const writeResult = await setSiteSetting(harness.prisma, "hero_image_paths", {
-      paths: ["/images/one.jpg", "/images/two.jpg"],
-    });
+    const writeResult = await setSiteSetting(
+      harness.prisma,
+      "hero_image_paths",
+      {
+        paths: ["/images/one.jpg", "/images/two.jpg"],
+      },
+    );
     expect(writeResult.isOk()).toBe(true);
 
     const readResult = await getSiteSetting(harness.prisma, "hero_image_paths");

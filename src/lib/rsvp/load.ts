@@ -1,11 +1,15 @@
-import type { PrismaClient } from "@prisma/client";
-import { err, ok, ResultAsync } from "neverthrow";
+import type { Event, Guest, PrismaClient } from "@prisma/client";
+import { err, ok, ResultAsync, type Result } from "neverthrow";
 
 import type { Clock } from "@/lib/clock";
 import { notFoundError } from "@/lib/content/errors";
 import type { EventRecord } from "@/lib/content/event";
 import type { GuestRecord, InviteRecord } from "@/lib/invite/invite";
-import type { InviteTokenSigner } from "@/lib/invite-token";
+import type {
+  InviteTokenError,
+  InviteTokenPayload,
+  InviteTokenSigner,
+} from "@/lib/invite-token";
 import { unexpectedError } from "@/lib/result";
 
 import { getRsvpDeadlineStatus } from "./deadline";
@@ -45,142 +49,187 @@ export function loadRsvpStateByToken(
   clock: Clock,
   token: string,
 ): ResultAsync<RsvpLoadedState, RsvpLoadError> {
-  const verification = signer.verify(token);
-  if (verification.isErr()) {
-    const kind =
-      verification.error.kind === "malformed"
-        ? ("token_malformed" as const)
-        : ("token_signature_mismatch" as const);
-    return ResultAsync.fromSafePromise(Promise.resolve(null)).andThen(() => err({ kind }));
-  }
+  return signer
+    .verify(token)
+    .mapErr(tokenError)
+    .asyncAndThen((payload) => findInvite(prisma, payload))
+    .andThen((invite) => loadInviteState(prisma, clock, invite));
+}
 
-  const { inviteId, tokenVersion } = verification.value;
+function tokenError(error: InviteTokenError): RsvpLoadError {
+  return {
+    kind:
+      error.kind === "malformed"
+        ? "token_malformed"
+        : "token_signature_mismatch",
+  };
+}
 
+function findInvite(
+  prisma: PrismaClient,
+  { inviteId, tokenVersion }: InviteTokenPayload,
+): ResultAsync<InviteRow, RsvpLoadError> {
   return ResultAsync.fromPromise(
-    prisma.invite.findUnique({
-      where: { id: inviteId },
-      include: {
-        guests: { where: { deletedAt: null }, orderBy: { orderIndex: "asc" } },
-        eventAllowances: { select: { eventId: true } },
-      },
-    }),
+    queryInvite(prisma, inviteId),
     unexpectedError,
-  )
-    .andThen((invite) => {
-      if (!invite || invite.deletedAt) return err(notFoundError("invite", inviteId));
-      if (invite.tokenVersion !== tokenVersion) {
-        return err({ kind: "token_version_stale" as const });
-      }
-      return ok(invite);
-    })
-    .andThen((invite) => {
-      const allowedEventIds = invite.eventAllowances.map((allowance) => allowance.eventId);
-      const guestIds = invite.guests.map((guest) => guest.id);
+  ).andThen((invite): Result<InviteRow, RsvpLoadError> => {
+    if (!invite || invite.deletedAt)
+      return err(notFoundError("invite", inviteId));
+    if (invite.tokenVersion !== tokenVersion)
+      return err({ kind: "token_version_stale" });
+    return ok(invite);
+  });
+}
 
-      return ResultAsync.fromPromise(
-        Promise.all([
-          prisma.event.findMany({
-            where: { id: { in: allowedEventIds } },
-            orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }],
-          }),
-          prisma.menuCourse.findMany({
-            where: {
-              OR: [{ eventId: { in: allowedEventIds } }, { eventId: null }],
-            },
-            orderBy: [{ orderIndex: "asc" }, { title: "asc" }],
-            include: { options: { orderBy: [{ orderIndex: "asc" }, { label: "asc" }] } },
-          }),
-          prisma.rsvpResponse.findMany({
-            where: {
-              guestId: { in: guestIds },
-              eventId: { in: allowedEventIds },
-              deletedAt: null,
-            },
-            include: { menuSelections: true },
-          }),
-          getRsvpDeadlineStatus(prisma, clock),
-        ]),
-        unexpectedError,
-      ).andThen(([eventRows, courseRows, responseRows, deadlineResult]) => {
-        if (deadlineResult.isErr()) {
-          return err(unexpectedError(deadlineResult.error));
-        }
+function loadInviteState(
+  prisma: PrismaClient,
+  clock: Clock,
+  invite: InviteRow,
+): ResultAsync<RsvpLoadedState, RsvpLoadError> {
+  const eventIds = invite.eventAllowances.map(({ eventId }) => eventId);
+  const guestIds = invite.guests.map((guest) => guest.id);
+  return ResultAsync.fromPromise(
+    Promise.all([
+      prisma.event.findMany({
+        where: { id: { in: eventIds } },
+        orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }],
+      }),
+      queryCourses(prisma, eventIds),
+      queryResponses(prisma, guestIds, eventIds),
+      getRsvpDeadlineStatus(prisma, clock),
+    ]),
+    unexpectedError,
+  ).andThen(([events, courses, responses, deadlineResult]) =>
+    deadlineResult.mapErr(unexpectedError).map((deadline) => ({
+      invite: toInviteRecord(invite),
+      guests: invite.guests.map(toGuestRecord),
+      events: events.map((event) => ({
+        ...toEventRecord(event),
+        courses: courses
+          .filter(({ eventId }) => eventId === event.id || eventId === null)
+          .map(toCourseRecord),
+      })),
+      responses: responses.map(toResponseRecord),
+      deadline,
+    })),
+  );
+}
 
-        const events: EventWithMenuCourses[] = eventRows.map((event) => ({
-          id: event.id,
-          slug: event.slug,
-          title: event.title,
-          startsAt: event.startsAt,
-          endsAt: event.endsAt,
-          locationName: event.locationName,
-          locationAddress: event.locationAddress,
-          locationMapUrl: event.locationMapUrl,
-          descriptionMarkdown: event.descriptionMarkdown,
-          orderIndex: event.orderIndex,
-          createdAt: event.createdAt,
-          updatedAt: event.updatedAt,
-          courses: courseRows
-            .filter((course) => course.eventId === event.id || course.eventId === null)
-            .map((course) => ({
-              id: course.id,
-              eventId: course.eventId,
-              title: course.title,
-              orderIndex: course.orderIndex,
-              options: course.options.map((option) => ({
-                id: option.id,
-                courseId: option.courseId,
-                label: option.label,
-                description: option.description,
-                orderIndex: option.orderIndex,
-              })),
-            })),
-        }));
+function queryInvite(prisma: PrismaClient, id: string) {
+  return prisma.invite.findUnique({
+    where: { id },
+    include: {
+      guests: { where: { deletedAt: null }, orderBy: { orderIndex: "asc" } },
+      eventAllowances: { select: { eventId: true } },
+    },
+  });
+}
 
-        const responses: RsvpResponseRecord[] = responseRows.map((row) => ({
-          id: row.id,
-          guestId: row.guestId,
-          eventId: row.eventId,
-          attending: row.attending,
-          submittedAt: row.submittedAt,
-          updatedAt: row.updatedAt,
-          selections: row.menuSelections.map((selection) => ({
-            courseId: selection.courseId,
-            optionId: selection.optionId,
-          })),
-        }));
+function queryCourses(prisma: PrismaClient, eventIds: string[]) {
+  return prisma.menuCourse.findMany({
+    where: { OR: [{ eventId: { in: eventIds } }, { eventId: null }] },
+    orderBy: [{ orderIndex: "asc" }, { title: "asc" }],
+    include: {
+      options: { orderBy: [{ orderIndex: "asc" }, { label: "asc" }] },
+    },
+  });
+}
 
-        const deadline = deadlineResult.value;
+function queryResponses(
+  prisma: PrismaClient,
+  guestIds: string[],
+  eventIds: string[],
+) {
+  return prisma.rsvpResponse.findMany({
+    where: {
+      guestId: { in: guestIds },
+      eventId: { in: eventIds },
+      deletedAt: null,
+    },
+    include: { menuSelections: true },
+  });
+}
 
-        const state: RsvpLoadedState = {
-          invite: {
-            id: invite.id,
-            tokenVersion: invite.tokenVersion,
-            rsvpMode: invite.rsvpMode,
-            plusOneAllowed: invite.plusOneAllowed,
-            invitationSent: invite.invitationSent,
-            adminNotes: invite.adminNotes,
-            allergiesText: invite.allergiesText,
-            songRequestText: invite.songRequestText,
-            createdAt: invite.createdAt,
-            updatedAt: invite.updatedAt,
-          },
-          guests: invite.guests.map((guest) => ({
-            id: guest.id,
-            displayName: guest.displayName,
-            isPlusOne: guest.isPlusOne,
-            addedByGuest: guest.addedByGuest,
-            orderIndex: guest.orderIndex,
-            createdAt: guest.createdAt,
-            updatedAt: guest.updatedAt,
-          })),
-          events,
-          responses,
-          deadline,
-        };
+type InviteRow = NonNullable<Awaited<ReturnType<typeof queryInvite>>>;
+type CourseRow = Awaited<ReturnType<typeof queryCourses>>[number];
+type ResponseRow = Awaited<ReturnType<typeof queryResponses>>[number];
 
-        return ok(state);
-      });
-    });
+// Rows are copied field by field so that new database columns stay on the
+// server until someone chooses to share them with guests.
+
+function toInviteRecord(invite: InviteRow): InviteRecord {
+  return {
+    id: invite.id,
+    tokenVersion: invite.tokenVersion,
+    rsvpMode: invite.rsvpMode,
+    plusOneAllowed: invite.plusOneAllowed,
+    invitationSent: invite.invitationSent,
+    adminNotes: invite.adminNotes,
+    allergiesText: invite.allergiesText,
+    songRequestText: invite.songRequestText,
+    createdAt: invite.createdAt,
+    updatedAt: invite.updatedAt,
+  };
+}
+
+function toGuestRecord(guest: Guest): GuestRecord {
+  return {
+    id: guest.id,
+    displayName: guest.displayName,
+    isPlusOne: guest.isPlusOne,
+    addedByGuest: guest.addedByGuest,
+    orderIndex: guest.orderIndex,
+    createdAt: guest.createdAt,
+    updatedAt: guest.updatedAt,
+  };
+}
+
+function toEventRecord(event: Event): EventRecord {
+  return {
+    id: event.id,
+    slug: event.slug,
+    title: event.title,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    locationName: event.locationName,
+    locationAddress: event.locationAddress,
+    locationMapUrl: event.locationMapUrl,
+    descriptionMarkdown: event.descriptionMarkdown,
+    orderIndex: event.orderIndex,
+    createdAt: event.createdAt,
+    updatedAt: event.updatedAt,
+  };
+}
+
+function toCourseRecord(course: CourseRow): MenuCourseRecord {
+  return {
+    id: course.id,
+    eventId: course.eventId,
+    title: course.title,
+    orderIndex: course.orderIndex,
+    options: course.options.map((option) => ({
+      id: option.id,
+      courseId: option.courseId,
+      label: option.label,
+      description: option.description,
+      orderIndex: option.orderIndex,
+    })),
+  };
+}
+
+function toResponseRecord(response: ResponseRow): RsvpResponseRecord {
+  return {
+    id: response.id,
+    guestId: response.guestId,
+    eventId: response.eventId,
+    attending: response.attending,
+    submittedAt: response.submittedAt,
+    updatedAt: response.updatedAt,
+    selections: response.menuSelections.map(({ courseId, optionId }) => ({
+      courseId,
+      optionId,
+    })),
+  };
 }
 
 export function getDeadlineFromState(state: RsvpLoadedState): Date | null {

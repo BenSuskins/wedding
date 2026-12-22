@@ -39,10 +39,13 @@ export function addPlusOneGuest(
       });
     }
 
-    return ResultAsync.fromPromise(runAddPlusOne(prisma, data, input.actorRef), (cause) => {
-      if (cause instanceof AddPlusOneException) return cause.error;
-      return unexpectedError(cause);
-    });
+    return ResultAsync.fromPromise(
+      runAddPlusOne(prisma, data, input.actorRef),
+      (cause) => {
+        if (cause instanceof AddPlusOneException) return cause.error;
+        return unexpectedError(cause);
+      },
+    );
   });
 }
 
@@ -56,10 +59,14 @@ async function runAddPlusOne(
   const invite = await prisma.invite.findUnique({
     where: { id: data.inviteId },
     include: {
-      guests: { where: { deletedAt: null }, select: { id: true, isPlusOne: true } },
+      guests: {
+        where: { deletedAt: null },
+        select: { id: true, isPlusOne: true },
+      },
     },
   });
-  if (!invite) throw new AddPlusOneException(notFoundError("invite", data.inviteId));
+  if (!invite)
+    throw new AddPlusOneException(notFoundError("invite", data.inviteId));
   if (!invite.plusOneAllowed) {
     throw new AddPlusOneException({ kind: "plus_one_not_allowed" });
   }
