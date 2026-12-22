@@ -160,13 +160,17 @@ function isPrismaUniqueViolation(cause: unknown, field: string): boolean {
     | {
         target?: readonly string[];
         driverAdapterError?: {
-          cause?: { constraint?: { fields?: readonly string[] } };
+          cause?: {
+            constraint?: { fields?: readonly string[]; index?: string };
+          };
         };
       }
     | undefined;
   if (Array.isArray(meta?.target) && meta.target.includes(field)) return true;
-  const adapterFields = meta?.driverAdapterError?.cause?.constraint?.fields;
-  return Array.isArray(adapterFields) && adapterFields.includes(field);
+  const constraint = meta?.driverAdapterError?.cause?.constraint;
+  if (constraint?.fields?.includes(field)) return true;
+  // Newer versions of the Postgres adapter report the index name, not the fields.
+  return constraint?.index?.endsWith(`_${field}_key`) ?? false;
 }
 
 function isPrismaKnownNotFound(cause: unknown): boolean {
