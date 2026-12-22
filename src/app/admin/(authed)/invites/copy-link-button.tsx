@@ -26,7 +26,7 @@ export function CopyLinkButton({
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onClick={() => void handleClick()}
       className="rounded border border-[color:var(--color-ink)]/20 px-3 py-1 text-sm hover:bg-[color:var(--color-ink)]/5"
     >
       {copied ? "Copied" : label}

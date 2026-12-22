@@ -28,11 +28,12 @@ export default async function AdminAuthedLayout({
     getSiteSetting(prisma, "site_title"),
   ]);
 
+  const siteTitle = siteTitleResult.isOk()
+    ? siteTitleResult.value.value.title
+    : "Wedding Admin";
   const logoText = logoTextResult.isOk()
     ? logoTextResult.value.value.text
-    : siteTitleResult.isOk()
-      ? siteTitleResult.value.value.title
-      : "Wedding Admin";
+    : siteTitle;
 
   const displayName = user.email ?? user.name ?? user.oidcSub ?? "Admin";
 

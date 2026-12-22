@@ -2,7 +2,11 @@ import { notFound } from "next/navigation";
 
 import { systemClock } from "@/lib/clock";
 import { createHmacInviteTokenSigner } from "@/lib/invite-token";
-import { loadRsvpStateByToken, type RsvpLoadedState } from "@/lib/rsvp/load";
+import {
+  loadRsvpStateByToken,
+  type EventWithMenuCourses,
+  type RsvpLoadedState,
+} from "@/lib/rsvp/load";
 import { getInviteTokenSecret } from "@/server/env";
 import { getPrismaClient } from "@/server/db";
 
@@ -67,30 +71,12 @@ export default async function RsvpPage({
       ) : (
         <div className="space-y-10">
           {state.events.map((event) => (
-            <section key={event.id} className="space-y-4">
-              <div className="border-b border-[color:var(--color-ink)]/10 pb-2">
-                <h2 className="font-serif text-2xl">{event.title}</h2>
-                <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                  {formatEventWhen(event.startsAt, event.endsAt)} ·{" "}
-                  {event.locationName}
-                </p>
-              </div>
-              <div className="space-y-4">
-                {state.guests.map((guest) => (
-                  <GuestResponseForm
-                    key={`${guest.id}-${event.id}`}
-                    token={token}
-                    guestId={guest.id}
-                    guestName={guest.displayName}
-                    eventId={event.id}
-                    eventTitle={event.title}
-                    courses={event.courses}
-                    existing={findExisting(state, guest.id, event.id)}
-                    disabled={locked}
-                  />
-                ))}
-              </div>
-            </section>
+            <EventResponses
+              key={event.id}
+              token={token}
+              event={event}
+              state={state}
+            />
           ))}
         </div>
       )}
@@ -122,6 +108,40 @@ export default async function RsvpPage({
         </section>
       ) : null}
     </div>
+  );
+}
+
+type EventResponsesProps = {
+  token: string;
+  event: EventWithMenuCourses;
+  state: RsvpLoadedState;
+};
+
+function EventResponses({ token, event, state }: EventResponsesProps) {
+  return (
+    <section className="space-y-4">
+      <div className="border-b border-[color:var(--color-ink)]/10 pb-2">
+        <h2 className="font-serif text-2xl">{event.title}</h2>
+        <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+          {formatEventWhen(event.startsAt, event.endsAt)} · {event.locationName}
+        </p>
+      </div>
+      <div className="space-y-4">
+        {state.guests.map((guest) => (
+          <GuestResponseForm
+            key={`${guest.id}-${event.id}`}
+            token={token}
+            guestId={guest.id}
+            guestName={guest.displayName}
+            eventId={event.id}
+            eventTitle={event.title}
+            courses={event.courses}
+            existing={findExisting(state, guest.id, event.id)}
+            disabled={state.deadline.kind === "locked"}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -1,4 +1,8 @@
-import NextAuth, { type DefaultSession, type NextAuthResult } from "next-auth";
+import NextAuth, {
+  type DefaultSession,
+  type NextAuthConfig,
+  type NextAuthResult,
+} from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
 import { authConfig } from "@/server/auth.config";
@@ -7,102 +11,93 @@ import { getAuthEnv } from "@/server/env";
 
 declare module "next-auth" {
   interface Session {
-    user: {
-      adminUserId: string;
-      oidcSub: string;
+    // Both ids are missing until sign-in has recorded the admin.
+    user?: {
+      adminUserId?: string;
+      oidcSub?: string;
     } & DefaultSession["user"];
   }
 }
+
+type AuthEnv = ReturnType<typeof getAuthEnv>;
+type Callbacks = Required<NonNullable<NextAuthConfig["callbacks"]>>;
 
 interface AdminJwtFields {
   adminUserId?: string;
   oidcSub?: string;
 }
 
+const credentialsSub = "credentials:admin";
+
+function buildProviders(env: AuthEnv): NextAuthConfig["providers"] {
+  const providers: NextAuthConfig["providers"] = [];
+  if (env.oidcIssuer && env.oidcClientId && env.oidcClientSecret)
+    providers.push({
+      id: "oidc",
+      name: "SSO",
+      type: "oidc",
+      issuer: env.oidcIssuer,
+      clientId: env.oidcClientId,
+      clientSecret: env.oidcClientSecret,
+      checks: ["pkce", "state"],
+    });
+  if (env.adminPassword)
+    providers.push(
+      Credentials({
+        id: "credentials",
+        credentials: { password: {} },
+        authorize(credentials) {
+          if (credentials.password !== env.adminPassword) return null;
+          return { id: credentialsSub, name: "Admin" };
+        },
+      }),
+    );
+  return providers;
+}
+
+/** Records the sign-in, so audit entries can refer to a stable admin id. */
+async function recordAdmin(
+  oidcSub: string,
+  email: string | null,
+): Promise<AdminJwtFields> {
+  const lastSeenAt = new Date();
+  const adminUser = await getPrismaClient().adminUser.upsert({
+    where: { oidcSub },
+    create: { oidcSub, email, lastSeenAt },
+    update: { email, lastSeenAt },
+  });
+  return { adminUserId: adminUser.id, oidcSub };
+}
+
+const jwt: Callbacks["jwt"] = async ({ token, account, profile }) => {
+  // Auth.js passes an account only while someone is signing in.
+  if (!account) return token;
+  if (account.provider === "credentials")
+    return { ...token, ...(await recordAdmin(credentialsSub, null)) };
+  if (!profile?.sub) return token;
+  const email = typeof profile.email === "string" ? profile.email : null;
+  return {
+    ...token,
+    ...(await recordAdmin(profile.sub, email)),
+    ...(email ? { email } : {}),
+    ...(typeof profile.name === "string" ? { name: profile.name } : {}),
+  };
+};
+
+const session: Callbacks["session"] = ({ session: current, token }) => {
+  const { adminUserId, oidcSub } = token as typeof token & AdminJwtFields;
+  if (adminUserId) current.user.adminUserId = adminUserId;
+  if (oidcSub) current.user.oidcSub = oidcSub;
+  return current;
+};
+
 function buildNextAuth(): NextAuthResult {
   const env = getAuthEnv();
-
   return NextAuth({
     ...authConfig,
     secret: env.authSecret,
-    providers: [
-      ...(env.oidcIssuer && env.oidcClientId && env.oidcClientSecret
-        ? [
-            {
-              id: "oidc",
-              name: "SSO",
-              type: "oidc" as const,
-              issuer: env.oidcIssuer,
-              clientId: env.oidcClientId,
-              clientSecret: env.oidcClientSecret,
-              checks: ["pkce", "state"] as (
-                "pkce" | "state" | "nonce" | "none"
-              )[],
-            },
-          ]
-        : []),
-      ...(env.adminPassword
-        ? [
-            Credentials({
-              id: "credentials",
-              credentials: { password: {} },
-              authorize(credentials) {
-                if (credentials.password !== env.adminPassword) return null;
-                return { id: "credentials:admin", name: "Admin" };
-              },
-            }),
-          ]
-        : []),
-    ],
-    callbacks: {
-      ...authConfig.callbacks,
-      async jwt({ token, account, profile, user }) {
-        if (account?.provider === "credentials" && user) {
-          const prisma = getPrismaClient();
-          const adminUser = await prisma.adminUser.upsert({
-            where: { oidcSub: "credentials:admin" },
-            create: {
-              oidcSub: "credentials:admin",
-              email: null,
-              lastSeenAt: new Date(),
-            },
-            update: { lastSeenAt: new Date() },
-          });
-          const enriched = token as typeof token & AdminJwtFields;
-          enriched.adminUserId = adminUser.id;
-          enriched.oidcSub = "credentials:admin";
-        } else if (account && profile?.sub) {
-          const prisma = getPrismaClient();
-          const email =
-            typeof profile.email === "string" ? profile.email : null;
-          const adminUser = await prisma.adminUser.upsert({
-            where: { oidcSub: profile.sub },
-            create: {
-              oidcSub: profile.sub,
-              email,
-              lastSeenAt: new Date(),
-            },
-            update: {
-              email,
-              lastSeenAt: new Date(),
-            },
-          });
-          const enriched = token as typeof token & AdminJwtFields;
-          enriched.adminUserId = adminUser.id;
-          enriched.oidcSub = profile.sub;
-          if (email) enriched.email = email;
-          if (typeof profile.name === "string") enriched.name = profile.name;
-        }
-        return token;
-      },
-      async session({ session, token }) {
-        const enriched = token as typeof token & AdminJwtFields;
-        if (enriched.adminUserId)
-          session.user.adminUserId = enriched.adminUserId;
-        if (enriched.oidcSub) session.user.oidcSub = enriched.oidcSub;
-        return session;
-      },
-    },
+    providers: buildProviders(env),
+    callbacks: { ...authConfig.callbacks, jwt, session },
   });
 }
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   getContentBlockByKey,
@@ -7,21 +7,10 @@ import {
   upsertContentBlock,
 } from "@/lib/content/content-block";
 
-import {
-  startPrismaTestHarness,
-  type PrismaTestHarness,
-} from "../support/prisma-testcontainer";
+import { setUpPrismaHarness } from "../support/prisma-testcontainer";
 
 describe("content block service", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   beforeEach(async () => {
     await harness.prisma.contentBlock.deleteMany({});

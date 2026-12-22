@@ -6,7 +6,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 describe("contract smoke: real postgres via testcontainers", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: StartedPostgreSqlContainer | undefined;
 
   beforeAll(async () => {
     container = await new PostgreSqlContainer("postgres:16-alpine").start();
@@ -18,7 +18,7 @@ describe("contract smoke: real postgres via testcontainers", () => {
 
   it("can connect and run SELECT 1", async () => {
     const client = new Client({
-      connectionString: container.getConnectionUri(),
+      connectionString: container?.getConnectionUri(),
     });
     await client.connect();
     try {

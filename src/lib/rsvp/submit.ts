@@ -81,6 +81,13 @@ async function runSubmission(
   prisma: PrismaClient,
   data: ParsedSubmit,
 ): Promise<RsvpSubmitResult> {
+  await checkInvite(prisma, data);
+  checkOneOptionPerCourse(data);
+  if (data.attending) await checkMenuOptions(prisma, data);
+  return prisma.$transaction((tx) => saveSubmission(tx, data));
+}
+
+async function checkInvite(prisma: PrismaClient, data: ParsedSubmit) {
   const invite = await prisma.invite.findUnique({
     where: { id: data.inviteId },
     include: {
@@ -90,121 +97,91 @@ async function runSubmission(
   });
   if (!invite)
     throw new SubmissionError(notFoundError("invite", data.inviteId));
+  if (!invite.guests.some((guest) => guest.id === data.guestId))
+    throw new SubmissionError({ kind: "guest_not_in_invite" });
+  if (!invite.eventAllowances.some(({ eventId }) => eventId === data.eventId))
+    throw new SubmissionError({ kind: "event_not_allowed" });
+}
 
-  const guestBelongs = invite.guests.some((guest) => guest.id === data.guestId);
-  if (!guestBelongs) throw new SubmissionError({ kind: "guest_not_in_invite" });
-
-  const eventAllowed = invite.eventAllowances.some(
-    (allowance) => allowance.eventId === data.eventId,
-  );
-  if (!eventAllowed) throw new SubmissionError({ kind: "event_not_allowed" });
-
-  const courseIdsSeen = new Set<string>();
-  for (const selection of data.menuSelections) {
-    if (courseIdsSeen.has(selection.courseId)) {
+function checkOneOptionPerCourse({ menuSelections }: ParsedSubmit) {
+  const seen = new Set<string>();
+  for (const { courseId } of menuSelections) {
+    if (seen.has(courseId))
       throw new SubmissionError({
         kind: "duplicate_course_selection",
-        courseId: selection.courseId,
+        courseId,
       });
-    }
-    courseIdsSeen.add(selection.courseId);
+    seen.add(courseId);
   }
+}
 
-  if (data.attending && data.menuSelections.length > 0) {
-    const options = await prisma.menuOption.findMany({
-      where: {
-        id: { in: data.menuSelections.map((selection) => selection.optionId) },
-      },
-      include: { course: { select: { id: true, eventId: true } } },
-    });
-    const optionsById = new Map(options.map((option) => [option.id, option]));
-    for (const selection of data.menuSelections) {
-      const option = optionsById.get(selection.optionId);
-      if (!option || option.courseId !== selection.courseId) {
-        throw new SubmissionError({
-          kind: "invalid_menu_option",
-          courseId: selection.courseId,
-          optionId: selection.optionId,
-        });
-      }
-      if (
-        option.course.eventId !== null &&
-        option.course.eventId !== data.eventId
-      ) {
-        throw new SubmissionError({
-          kind: "invalid_menu_option",
-          courseId: selection.courseId,
-          optionId: selection.optionId,
-        });
-      }
-    }
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.rsvpResponse.findUnique({
-      where: {
-        guestId_eventId: { guestId: data.guestId, eventId: data.eventId },
-      },
-      select: { id: true },
-    });
-    const action = existing ? "update_rsvp" : "create_rsvp";
-
-    const response = await tx.rsvpResponse.upsert({
-      where: {
-        guestId_eventId: { guestId: data.guestId, eventId: data.eventId },
-      },
-      create: {
-        guestId: data.guestId,
-        eventId: data.eventId,
-        attending: data.attending,
-      },
-      update: {
-        attending: data.attending,
-        deletedAt: null,
-      },
-    });
-
-    await tx.rsvpMenuSelection.deleteMany({
-      where: { responseId: response.id },
-    });
-    if (data.attending && data.menuSelections.length > 0) {
-      await tx.rsvpMenuSelection.createMany({
-        data: data.menuSelections.map((selection) => ({
-          responseId: response.id,
-          courseId: selection.courseId,
-          optionId: selection.optionId,
-        })),
-      });
-    }
-
-    const payload: Prisma.InputJsonValue = {
-      attending: data.attending,
-      menuSelections: data.menuSelections.map((selection) => ({
-        courseId: selection.courseId,
-        optionId: selection.optionId,
-      })),
-    };
-
-    await tx.rsvpAuditLog.create({
-      data: {
-        inviteId: data.inviteId,
-        guestId: data.guestId,
-        eventId: data.eventId,
-        action,
-        payloadJson: payload,
-        actorKind: data.actor.kind,
-        actorRef: data.actor.ref,
-      },
-    });
-
-    return {
-      responseId: response.id,
-      action,
-      attending: response.attending,
-      submittedAt: response.submittedAt,
-      updatedAt: response.updatedAt,
-    };
+async function checkMenuOptions(prisma: PrismaClient, data: ParsedSubmit) {
+  if (data.menuSelections.length === 0) return;
+  const options = await prisma.menuOption.findMany({
+    where: { id: { in: data.menuSelections.map(({ optionId }) => optionId) } },
+    include: { course: { select: { id: true, eventId: true } } },
   });
+  const optionsById = new Map(options.map((option) => [option.id, option]));
+  for (const { courseId, optionId } of data.menuSelections) {
+    const course = optionsById.get(optionId)?.course;
+    const isOffered =
+      course?.id === courseId &&
+      (course.eventId === null || course.eventId === data.eventId);
+    if (!isOffered)
+      throw new SubmissionError({
+        kind: "invalid_menu_option",
+        courseId,
+        optionId,
+      });
+  }
+}
+
+async function saveSubmission(
+  tx: Prisma.TransactionClient,
+  data: ParsedSubmit,
+): Promise<RsvpSubmitResult> {
+  const { guestId, eventId, attending } = data;
+  const menuSelections = data.menuSelections.map(({ courseId, optionId }) => ({
+    courseId,
+    optionId,
+  }));
+  const where = { guestId_eventId: { guestId, eventId } };
+  const existing = await tx.rsvpResponse.findUnique({
+    where,
+    select: { id: true },
+  });
+  const action = existing ? "update_rsvp" : "create_rsvp";
+  const response = await tx.rsvpResponse.upsert({
+    where,
+    create: { guestId, eventId, attending },
+    update: { attending, deletedAt: null },
+  });
+
+  const responseId = response.id;
+  await tx.rsvpMenuSelection.deleteMany({ where: { responseId } });
+  if (attending && menuSelections.length > 0)
+    await tx.rsvpMenuSelection.createMany({
+      data: menuSelections.map((selection) => ({ responseId, ...selection })),
+    });
+  await tx.rsvpAuditLog.create({
+    data: {
+      inviteId: data.inviteId,
+      guestId,
+      eventId,
+      action,
+      payloadJson: { attending, menuSelections },
+      actorKind: data.actor.kind,
+      actorRef: data.actor.ref,
+    },
+  });
+
+  return {
+    responseId,
+    action,
+    attending: response.attending,
+    submittedAt: response.submittedAt,
+    updatedAt: response.updatedAt,
+  };
 }
 
 class SubmissionError extends Error {

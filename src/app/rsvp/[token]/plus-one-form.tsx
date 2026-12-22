@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { RsvpActionMessage } from "./rsvp-action-message";
 import {
   emptyRsvpActionState,
   type RsvpActionState,
@@ -47,13 +48,7 @@ export function PlusOneForm({ token, disabled }: PlusOneFormProps) {
         {isPending ? "Adding…" : "Add"}
       </button>
       <div aria-live="polite" className="basis-full text-sm">
-        {state.error ? (
-          <span className="text-red-700">{state.error}</span>
-        ) : state.notice ? (
-          <span className="text-[color:var(--color-muted)]">
-            {state.notice}
-          </span>
-        ) : null}
+        <RsvpActionMessage state={state} />
       </div>
     </form>
   );

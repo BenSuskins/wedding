@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { listEvents } from "@/lib/content/event";
-import { getInviteById } from "@/lib/invite/invite";
+import { getInviteById, type InviteRecord } from "@/lib/invite/invite";
 import { buildInviteUrl } from "@/lib/invite/invite-url";
 import { createHmacInviteTokenSigner } from "@/lib/invite-token";
 import { getInviteTokenSecret, getPublicBaseUrl } from "@/server/env";
@@ -87,25 +87,7 @@ export default async function InviteDetailPage({
         </Link>
       </header>
 
-      <section className="rounded border border-[color:var(--color-ink)]/10 p-5">
-        <h3 className="font-serif text-xl">Shareable link</h3>
-        <p className="mt-2 break-all font-mono text-sm">{inviteUrl}</p>
-        <div className="mt-3 flex items-center gap-3">
-          <CopyLinkButton value={inviteUrl} />
-          <form action={rotateInviteTokenAction.bind(null, invite.id)}>
-            <button
-              type="submit"
-              className="rounded border border-[color:var(--color-ink)]/20 px-3 py-1 text-sm hover:bg-[color:var(--color-ink)]/5"
-            >
-              Rotate token
-            </button>
-          </form>
-        </div>
-        <p className="mt-3 text-xs text-[color:var(--color-muted)]">
-          Rotating the token invalidates the previous link. Use it if a link may
-          have been shared beyond this household.
-        </p>
-      </section>
+      <ShareableLink inviteId={invite.id} url={inviteUrl} />
 
       <section>
         <h3 className="font-serif text-xl">Settings</h3>
@@ -139,27 +121,7 @@ export default async function InviteDetailPage({
         />
       </section>
 
-      {invite.allergiesText || invite.songRequestText ? (
-        <section className="rounded border border-[color:var(--color-ink)]/10 p-5 space-y-3">
-          <h3 className="font-serif text-xl">Dietary &amp; Song Request</h3>
-          {invite.allergiesText ? (
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                Dietary notes
-              </p>
-              <p className="mt-1 text-sm">{invite.allergiesText}</p>
-            </div>
-          ) : null}
-          {invite.songRequestText ? (
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                Song request
-              </p>
-              <p className="mt-1 text-sm">{invite.songRequestText}</p>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
+      <GuestNotes invite={invite} />
 
       <section>
         <h3 className="font-serif text-xl text-red-800">Danger zone</h3>
@@ -175,6 +137,55 @@ export default async function InviteDetailPage({
           </button>
         </form>
       </section>
+    </section>
+  );
+}
+
+function ShareableLink({ inviteId, url }: { inviteId: string; url: string }) {
+  return (
+    <section className="rounded border border-[color:var(--color-ink)]/10 p-5">
+      <h3 className="font-serif text-xl">Shareable link</h3>
+      <p className="mt-2 break-all font-mono text-sm">{url}</p>
+      <div className="mt-3 flex items-center gap-3">
+        <CopyLinkButton value={url} />
+        <form action={rotateInviteTokenAction.bind(null, inviteId)}>
+          <button
+            type="submit"
+            className="rounded border border-[color:var(--color-ink)]/20 px-3 py-1 text-sm hover:bg-[color:var(--color-ink)]/5"
+          >
+            Rotate token
+          </button>
+        </form>
+      </div>
+      <p className="mt-3 text-xs text-[color:var(--color-muted)]">
+        Rotating the token invalidates the previous link. Use it if a link may
+        have been shared beyond this household.
+      </p>
+    </section>
+  );
+}
+
+type GuestNotesProps = {
+  invite: Pick<InviteRecord, "allergiesText" | "songRequestText">;
+};
+
+function GuestNotes({ invite }: GuestNotesProps) {
+  const notes = [
+    { label: "Dietary notes", text: invite.allergiesText },
+    { label: "Song request", text: invite.songRequestText },
+  ].filter(({ text }) => text);
+  if (notes.length === 0) return null;
+  return (
+    <section className="rounded border border-[color:var(--color-ink)]/10 p-5 space-y-3">
+      <h3 className="font-serif text-xl">Dietary &amp; Song Request</h3>
+      {notes.map(({ label, text }) => (
+        <div key={label}>
+          <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+            {label}
+          </p>
+          <p className="mt-1 text-sm">{text}</p>
+        </div>
+      ))}
     </section>
   );
 }

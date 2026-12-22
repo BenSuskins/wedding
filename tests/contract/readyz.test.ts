@@ -1,16 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-  startPrismaTestHarness,
-  type PrismaTestHarness,
-} from "../support/prisma-testcontainer";
+import { setUpPrismaHarness } from "../support/prisma-testcontainer";
 
 describe("GET /api/readyz", () => {
-  let harness: PrismaTestHarness;
+  const harness = setUpPrismaHarness();
   let originalDatabaseUrl: string | undefined;
 
   beforeAll(async () => {
-    harness = await startPrismaTestHarness();
     originalDatabaseUrl = process.env.DATABASE_URL;
     process.env.DATABASE_URL = harness.connectionString;
     delete (globalThis as { __prisma?: unknown }).__prisma;
@@ -23,7 +19,6 @@ describe("GET /api/readyz", () => {
     } else {
       process.env.DATABASE_URL = originalDatabaseUrl;
     }
-    await harness?.dispose();
   });
 
   it("returns 200 ready when the DB responds", async () => {

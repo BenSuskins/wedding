@@ -38,7 +38,7 @@ export function runInviteTokenSignerContract(
       const result = signer.verify(tampered);
       expect(result.isErr()).toBe(true);
       const kind = result._unsafeUnwrapErr().kind;
-      expect(kind === "signature_mismatch" || kind === "malformed").toBe(true);
+      expect(["signature_mismatch", "malformed"]).toContain(kind);
     });
 
     it("rejects a token with the wrong number of segments as malformed", () => {

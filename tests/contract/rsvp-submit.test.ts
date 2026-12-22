@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createFakeClock } from "@/lib/clock";
 import { createInvite } from "@/lib/invite/invite";
@@ -7,12 +7,15 @@ import { addPlusOneGuest } from "@/lib/rsvp/plus-one";
 import { submitRsvp } from "@/lib/rsvp/submit";
 
 import {
-  startPrismaTestHarness,
+  setUpPrismaHarness,
   type PrismaTestHarness,
 } from "../support/prisma-testcontainer";
 
-async function createEvent(harness: PrismaTestHarness, slug: string) {
-  return harness.prisma.event.create({
+async function createEvent(
+  { prisma }: Pick<PrismaTestHarness, "prisma">,
+  slug: string,
+) {
+  return prisma.event.create({
     data: {
       slug,
       title: slug,
@@ -25,15 +28,7 @@ async function createEvent(harness: PrismaTestHarness, slug: string) {
 }
 
 describe("rsvp submit service", () => {
-  let harness: PrismaTestHarness;
-
-  beforeAll(async () => {
-    harness = await startPrismaTestHarness();
-  }, 180_000);
-
-  afterAll(async () => {
-    await harness?.dispose();
-  });
+  const harness = setUpPrismaHarness();
 
   beforeEach(async () => {
     await harness.prisma.rsvpMenuSelection.deleteMany({});

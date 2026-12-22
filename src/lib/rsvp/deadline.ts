@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { errAsync, okAsync, ResultAsync } from "neverthrow";
+import { errAsync, okAsync, type ResultAsync } from "neverthrow";
 
 import { getSiteSetting } from "@/lib/content/site-setting";
 import type { Clock } from "@/lib/clock";

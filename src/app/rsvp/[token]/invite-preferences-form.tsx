@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { RsvpActionMessage } from "./rsvp-action-message";
 import {
   emptyRsvpActionState,
   type RsvpActionState,
@@ -62,13 +63,7 @@ export function InvitePreferencesForm({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div aria-live="polite" className="text-sm">
-          {state.error ? (
-            <span className="text-red-700">{state.error}</span>
-          ) : state.notice ? (
-            <span className="text-[color:var(--color-muted)]">
-              {state.notice}
-            </span>
-          ) : null}
+          <RsvpActionMessage state={state} />
         </div>
         <button
           type="submit"

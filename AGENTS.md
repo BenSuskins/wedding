@@ -8,7 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 bun run dev                    # Dev server
 bun run build                  # Production build
 bun run typecheck              # TypeScript check
-bun run lint                   # ESLint
+bun run lint                   # ESLint (CI fails on any violation)
+bun run format                 # Format with Prettier (CI runs format:check)
 bun run test                   # Unit tests (vitest)
 bun run test:watch             # Unit tests in watch mode
 bun run test:contract          # Contract tests (Testcontainers + real Postgres)

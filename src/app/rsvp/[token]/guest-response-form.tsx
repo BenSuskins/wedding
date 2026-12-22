@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 
 import type { MenuCourseRecord } from "@/lib/rsvp/menu";
 
+import { RsvpActionMessage } from "./rsvp-action-message";
 import {
   emptyRsvpActionState,
   type RsvpActionState,
@@ -46,20 +47,10 @@ export function GuestResponseForm({
   const [attending, setAttending] = useState(existing?.attending ?? false);
   const formId = useId();
 
-  const selectionByCourse = new Map<string, string>();
-  for (const selection of existing?.selections ?? []) {
-    selectionByCourse.set(selection.courseId, selection.optionId);
-  }
-
   // Remounting uncontrolled inputs whenever the saved value actually changes keeps
   // defaultChecked in sync with the server; otherwise React's automatic form reset
   // (on a successful action) snaps fields back to their original mount-time value.
-  const attendingKey =
-    existing?.attending === true
-      ? "yes"
-      : existing?.attending === false
-        ? "no"
-        : "unset";
+  const attendingKey = existing ? String(existing.attending) : "unset";
 
   return (
     <form
@@ -108,71 +99,16 @@ export function GuestResponseForm({
       </header>
 
       {attending ? (
-        <div className="space-y-4">
-          {courses.length > 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2">
-              {courses.map((course) => {
-                const selectedOptionId = selectionByCourse.get(course.id) ?? "";
-                return (
-                  <fieldset
-                    key={`${course.id}-${selectedOptionId}`}
-                    disabled={disabled}
-                  >
-                    <legend className="block text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
-                      {course.title}
-                    </legend>
-                    <div className="mt-2 grid gap-2">
-                      {course.options.map((option) => (
-                        <label
-                          key={option.id}
-                          className="group flex cursor-pointer items-start gap-3 rounded border border-[color:var(--color-ink)]/20 px-3 py-2 text-sm transition-colors has-checked:border-[color:var(--color-ink)] has-checked:bg-[color:var(--color-ink)]/5 has-disabled:cursor-not-allowed has-disabled:opacity-50"
-                        >
-                          <input
-                            type="radio"
-                            name={`menu:${course.id}`}
-                            value={option.id}
-                            defaultChecked={selectedOptionId === option.id}
-                            className="mt-1"
-                          />
-                          <span>
-                            <span className="block font-medium">
-                              {option.label}
-                            </span>
-                            {option.description ? (
-                              <span className="block text-xs text-[color:var(--color-muted)]">
-                                {option.description}
-                              </span>
-                            ) : null}
-                          </span>
-                        </label>
-                      ))}
-                      <label className="group flex cursor-pointer items-center gap-3 rounded border border-[color:var(--color-ink)]/20 px-3 py-2 text-sm text-[color:var(--color-muted)] transition-colors has-checked:border-[color:var(--color-ink)] has-checked:bg-[color:var(--color-ink)]/5 has-disabled:cursor-not-allowed has-disabled:opacity-50">
-                        <input
-                          type="radio"
-                          name={`menu:${course.id}`}
-                          value=""
-                          defaultChecked={selectedOptionId === ""}
-                        />
-                        — no selection —
-                      </label>
-                    </div>
-                  </fieldset>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
+        <MenuChoices
+          courses={courses}
+          selections={existing?.selections ?? []}
+          disabled={disabled}
+        />
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div aria-live="polite" className="text-sm">
-          {state.error ? (
-            <span className="text-red-700">{state.error}</span>
-          ) : state.notice ? (
-            <span className="text-[color:var(--color-muted)]">
-              {state.notice}
-            </span>
-          ) : null}
+          <RsvpActionMessage state={state} />
         </div>
         <button
           type="submit"
@@ -183,5 +119,86 @@ export function GuestResponseForm({
         </button>
       </div>
     </form>
+  );
+}
+
+type MenuChoicesProps = Pick<GuestResponseFormProps, "courses" | "disabled"> &
+  Pick<ExistingResponse, "selections">;
+
+function MenuChoices({ courses, selections, disabled }: MenuChoicesProps) {
+  return (
+    <div className="space-y-4">
+      {courses.length > 0 ? (
+        <div className="grid gap-5 sm:grid-cols-2">
+          {courses.map((course) => {
+            const selectedOptionId =
+              selections.find(({ courseId }) => courseId === course.id)
+                ?.optionId ?? "";
+            return (
+              // The key remounts the options when the saved choice changes, as above.
+              <CourseChoices
+                key={`${course.id}-${selectedOptionId}`}
+                course={course}
+                selectedOptionId={selectedOptionId}
+                disabled={disabled}
+              />
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type CourseChoicesProps = {
+  course: MenuCourseRecord;
+  selectedOptionId: string;
+  disabled: boolean;
+};
+
+function CourseChoices({
+  course,
+  selectedOptionId,
+  disabled,
+}: CourseChoicesProps) {
+  return (
+    <fieldset disabled={disabled}>
+      <legend className="block text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+        {course.title}
+      </legend>
+      <div className="mt-2 grid gap-2">
+        {course.options.map((option) => (
+          <label
+            key={option.id}
+            className="group flex cursor-pointer items-start gap-3 rounded border border-[color:var(--color-ink)]/20 px-3 py-2 text-sm transition-colors has-checked:border-[color:var(--color-ink)] has-checked:bg-[color:var(--color-ink)]/5 has-disabled:cursor-not-allowed has-disabled:opacity-50"
+          >
+            <input
+              type="radio"
+              name={`menu:${course.id}`}
+              value={option.id}
+              defaultChecked={selectedOptionId === option.id}
+              className="mt-1"
+            />
+            <span>
+              <span className="block font-medium">{option.label}</span>
+              {option.description ? (
+                <span className="block text-xs text-[color:var(--color-muted)]">
+                  {option.description}
+                </span>
+              ) : null}
+            </span>
+          </label>
+        ))}
+        <label className="group flex cursor-pointer items-center gap-3 rounded border border-[color:var(--color-ink)]/20 px-3 py-2 text-sm text-[color:var(--color-muted)] transition-colors has-checked:border-[color:var(--color-ink)] has-checked:bg-[color:var(--color-ink)]/5 has-disabled:cursor-not-allowed has-disabled:opacity-50">
+          <input
+            type="radio"
+            name={`menu:${course.id}`}
+            value=""
+            defaultChecked={selectedOptionId === ""}
+          />
+          — no selection —
+        </label>
+      </div>
+    </fieldset>
   );
 }

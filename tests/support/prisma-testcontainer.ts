@@ -4,6 +4,7 @@ import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from "@testcontainers/postgresql";
+import { afterAll, beforeAll } from "vitest";
 import { type PrismaClient } from "@prisma/client";
 
 import { createPrismaClient } from "@/server/db";
@@ -17,7 +18,7 @@ export interface PrismaTestHarness {
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 
-export async function startPrismaTestHarness(): Promise<PrismaTestHarness> {
+async function startPrismaTestHarness(): Promise<PrismaTestHarness> {
   const container = await new PostgreSqlContainer("postgres:16-alpine").start();
   const connectionString = container.getConnectionUri();
 
@@ -40,6 +41,32 @@ export async function startPrismaTestHarness(): Promise<PrismaTestHarness> {
     dispose: async () => {
       await prisma.$disconnect();
       await container.stop();
+    },
+  };
+}
+
+/** Gives a test suite its own database, started before it and removed after. */
+export function setUpPrismaHarness(): Pick<
+  PrismaTestHarness,
+  "prisma" | "connectionString"
+> {
+  let harness: PrismaTestHarness | undefined;
+  beforeAll(async () => {
+    harness = await startPrismaTestHarness();
+  }, 180_000);
+  afterAll(async () => {
+    await harness?.dispose();
+  });
+  function started() {
+    if (!harness) throw new Error("The test database has not started.");
+    return harness;
+  }
+  return {
+    get prisma() {
+      return started().prisma;
+    },
+    get connectionString() {
+      return started().connectionString;
     },
   };
 }

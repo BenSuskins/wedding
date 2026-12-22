@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Event, Guest, PrismaClient } from "@prisma/client";
 import { ResultAsync } from "neverthrow";
 
 import { writeCsv, type CsvCell } from "@/lib/csv/serialize";
@@ -51,94 +51,106 @@ export function buildRsvpExportRows(
 ): ResultAsync<RsvpExportRow[], UnexpectedError> {
   return ResultAsync.fromPromise(
     Promise.all([
-      prisma.invite.findMany({
-        where: { deletedAt: null },
-        orderBy: { createdAt: "asc" },
-        include: {
-          guests: {
-            where: { deletedAt: null },
-            orderBy: { orderIndex: "asc" },
-          },
-          eventAllowances: { select: { eventId: true } },
-        },
-      }),
+      findInvites(prisma),
       prisma.event.findMany({
         orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }],
       }),
-      prisma.rsvpResponse.findMany({
-        where: { deletedAt: null },
-        include: {
-          menuSelections: {
-            include: {
-              option: {
-                select: { label: true, course: { select: { title: true } } },
-              },
-            },
-          },
-        },
-      }),
+      findResponses(prisma),
     ]),
     unexpectedError,
   ).map(([invites, events, responses]) => {
     const eventById = new Map(events.map((event) => [event.id, event]));
-    const responseKey = (guestId: string, eventId: string) =>
-      `${guestId}::${eventId}`;
     const responseByGuestEvent = new Map(
       responses.map((response) => [
         responseKey(response.guestId, response.eventId),
         response,
       ]),
     );
-
-    const rows: RsvpExportRow[] = [];
-    for (const invite of invites) {
-      for (const guest of invite.guests) {
-        for (const allowance of invite.eventAllowances) {
-          const event = eventById.get(allowance.eventId);
-          if (!event) continue;
-          const response = responseByGuestEvent.get(
-            responseKey(guest.id, event.id),
-          );
-
-          const menuSelections = response
-            ? response.menuSelections
-                .map(
-                  (selection) =>
-                    `${selection.option.course.title}: ${selection.option.label}`,
-                )
-                .join(" | ") || null
-            : null;
-
-          rows.push({
-            inviteId: invite.id,
-            rsvpMode: invite.rsvpMode,
-            plusOneAllowed: invite.plusOneAllowed,
-            adminNotes: invite.adminNotes,
-            tokenVersion: invite.tokenVersion,
-            guestId: guest.id,
-            guestName: guest.displayName,
-            isPlusOne: guest.isPlusOne,
-            addedByGuest: guest.addedByGuest,
-            eventId: event.id,
-            eventSlug: event.slug,
-            eventTitle: event.title,
-            attendingStatus: response
-              ? response.attending
-                ? "yes"
-                : "no"
-              : "no_response",
-            allergiesText: invite.allergiesText,
-            songRequestText: invite.songRequestText,
-            menuSelections: menuSelections ?? null,
-            submittedAt: response?.submittedAt ?? null,
-            updatedAt: response?.updatedAt ?? null,
-          });
-        }
-      }
-    }
-
-    return rows;
+    return invites.flatMap((invite) => {
+      const invitedEvents = invite.eventAllowances
+        .map((allowance) => eventById.get(allowance.eventId))
+        .filter((event) => event !== undefined);
+      return invite.guests.flatMap((guest) =>
+        invitedEvents.map((event) => {
+          const key = responseKey(guest.id, event.id);
+          return exportRow(invite, guest, event, responseByGuestEvent.get(key));
+        }),
+      );
+    });
   });
+}
+
+function findInvites(prisma: PrismaClient) {
+  return prisma.invite.findMany({
+    where: { deletedAt: null },
+    orderBy: { createdAt: "asc" },
+    include: {
+      guests: { where: { deletedAt: null }, orderBy: { orderIndex: "asc" } },
+      eventAllowances: { select: { eventId: true } },
+    },
+  });
+}
+
+function findResponses(prisma: PrismaClient) {
+  return prisma.rsvpResponse.findMany({
+    where: { deletedAt: null },
+    include: {
+      menuSelections: {
+        include: {
+          option: {
+            select: { label: true, course: { select: { title: true } } },
+          },
+        },
+      },
+    },
+  });
+}
+
+type ExportInvite = Awaited<ReturnType<typeof findInvites>>[number];
+type ExportResponse = Awaited<ReturnType<typeof findResponses>>[number];
+
+function responseKey(guestId: string, eventId: string) {
+  return `${guestId}::${eventId}`;
+}
+
+function exportRow(
+  invite: ExportInvite,
+  guest: Guest,
+  event: Event,
+  response: ExportResponse | undefined,
+): RsvpExportRow {
+  return {
+    inviteId: invite.id,
+    rsvpMode: invite.rsvpMode,
+    plusOneAllowed: invite.plusOneAllowed,
+    adminNotes: invite.adminNotes,
+    tokenVersion: invite.tokenVersion,
+    guestId: guest.id,
+    guestName: guest.displayName,
+    isPlusOne: guest.isPlusOne,
+    addedByGuest: guest.addedByGuest,
+    eventId: event.id,
+    eventSlug: event.slug,
+    eventTitle: event.title,
+    attendingStatus: attendingStatus(response),
+    allergiesText: invite.allergiesText,
+    songRequestText: invite.songRequestText,
+    menuSelections: menuSummary(response),
+    submittedAt: response?.submittedAt ?? null,
+    updatedAt: response?.updatedAt ?? null,
+  };
+}
+
+function attendingStatus(response: ExportResponse | undefined) {
+  if (!response) return "no_response";
+  return response.attending ? "yes" : "no";
+}
+
+function menuSummary(response: ExportResponse | undefined) {
+  const choices = response?.menuSelections.map(
+    ({ option }) => `${option.course.title}: ${option.label}`,
+  );
+  return choices?.join(" | ") || null;
 }
 
 export function renderRsvpExportCsv(
