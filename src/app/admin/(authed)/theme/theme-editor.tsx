@@ -10,12 +10,17 @@ function isHex(value: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(value.trim());
 }
 
-export function ThemeEditor({ initialOverrides }: { initialOverrides: Record<string, string> }) {
+export function ThemeEditor({
+  initialOverrides,
+}: {
+  initialOverrides: Record<string, string>;
+}) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(() => {
     const result: Record<string, string> = {};
     for (const token of THEME_TOKENS) {
-      result[token.variable] = initialOverrides[token.variable] ?? token.defaultValue;
+      result[token.variable] =
+        initialOverrides[token.variable] ?? token.defaultValue;
     }
     return result;
   });
@@ -88,7 +93,9 @@ export function ThemeEditor({ initialOverrides }: { initialOverrides: Record<str
                       <input
                         type="text"
                         value={value}
-                        onChange={(e) => setValue(token.variable, e.target.value)}
+                        onChange={(e) =>
+                          setValue(token.variable, e.target.value)
+                        }
                         className="min-w-0 flex-1 rounded border border-[color:var(--color-ink)]/20 bg-white px-3 py-1.5 font-mono text-sm"
                         spellCheck={false}
                       />
@@ -97,7 +104,9 @@ export function ThemeEditor({ initialOverrides }: { initialOverrides: Record<str
                           type="color"
                           value={isHex(value) ? value : "#000000"}
                           title="Pick a colour"
-                          onChange={(e) => setValue(token.variable, e.target.value)}
+                          onChange={(e) =>
+                            setValue(token.variable, e.target.value)
+                          }
                           className="h-9 w-10 shrink-0 cursor-pointer rounded border border-[color:var(--color-ink)]/20 p-0.5"
                         />
                       )}

@@ -39,9 +39,13 @@ describe("site setting service", () => {
   });
 
   it("round-trips the hero slideshow image list", async () => {
-    const writeResult = await setSiteSetting(harness.prisma, "hero_image_paths", {
-      paths: ["/images/one.jpg", "/images/two.jpg"],
-    });
+    const writeResult = await setSiteSetting(
+      harness.prisma,
+      "hero_image_paths",
+      {
+        paths: ["/images/one.jpg", "/images/two.jpg"],
+      },
+    );
     expect(writeResult.isOk()).toBe(true);
 
     const readResult = await getSiteSetting(harness.prisma, "hero_image_paths");

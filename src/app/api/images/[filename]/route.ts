@@ -15,7 +15,9 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 
 function getUploadDir(): string {
-  return process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
+  return (
+    process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads")
+  );
 }
 
 export async function GET(

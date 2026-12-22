@@ -11,13 +11,18 @@ interface IntroSectionProps {
 export function IntroSection({ contentByLocale }: IntroSectionProps) {
   const locales = Object.keys(contentByLocale);
   const [locale, setLocale] = useState(locales[0] ?? "en");
-  const content = contentByLocale[locale] ?? contentByLocale[locales[0] ?? "en"];
+  const content =
+    contentByLocale[locale] ?? contentByLocale[locales[0] ?? "en"];
 
   return (
     <>
       {locales.length > 1 && (
         <div className="mb-6 flex justify-center">
-          <LanguageToggle locales={locales} locale={locale} onChange={setLocale} />
+          <LanguageToggle
+            locales={locales}
+            locale={locale}
+            onChange={setLocale}
+          />
         </div>
       )}
       <div

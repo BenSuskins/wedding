@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 
-import { emptyRsvpActionState, type RsvpActionState } from "./rsvp-action-state";
+import {
+  emptyRsvpActionState,
+  type RsvpActionState,
+} from "./rsvp-action-state";
 import { addPlusOneAction } from "./actions";
 
 interface PlusOneFormProps {
@@ -13,7 +16,10 @@ interface PlusOneFormProps {
 export function PlusOneForm({ token, disabled }: PlusOneFormProps) {
   const bound = async (prev: RsvpActionState, data: FormData) =>
     addPlusOneAction(token, prev, data);
-  const [state, action, isPending] = useActionState(bound, emptyRsvpActionState);
+  const [state, action, isPending] = useActionState(
+    bound,
+    emptyRsvpActionState,
+  );
 
   return (
     <form
@@ -44,7 +50,9 @@ export function PlusOneForm({ token, disabled }: PlusOneFormProps) {
         {state.error ? (
           <span className="text-red-700">{state.error}</span>
         ) : state.notice ? (
-          <span className="text-[color:var(--color-muted)]">{state.notice}</span>
+          <span className="text-[color:var(--color-muted)]">
+            {state.notice}
+          </span>
         ) : null}
       </div>
     </form>

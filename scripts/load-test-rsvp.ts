@@ -23,8 +23,10 @@ function readConfig(): LoadTestConfig {
   }
   const concurrency = Number.parseInt(process.env.LOAD_CONCURRENCY ?? "20", 10);
   const totalRequests = Number.parseInt(process.env.LOAD_TOTAL ?? "500", 10);
-  if (!Number.isFinite(concurrency) || concurrency < 1) throw new Error("invalid concurrency");
-  if (!Number.isFinite(totalRequests) || totalRequests < 1) throw new Error("invalid total");
+  if (!Number.isFinite(concurrency) || concurrency < 1)
+    throw new Error("invalid concurrency");
+  if (!Number.isFinite(totalRequests) || totalRequests < 1)
+    throw new Error("invalid total");
   return { baseUrl, token, concurrency, totalRequests };
 }
 
@@ -46,8 +48,11 @@ async function issueRequest(config: LoadTestConfig): Promise<RequestOutcome> {
 }
 
 function summarize(outcomes: ReadonlyArray<RequestOutcome>): void {
-  const latencies = outcomes.map((outcome) => outcome.latencyMs).sort((a, b) => a - b);
-  const percentile = (p: number) => latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))];
+  const latencies = outcomes
+    .map((outcome) => outcome.latencyMs)
+    .sort((a, b) => a - b);
+  const percentile = (p: number) =>
+    latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))];
   const byStatus = new Map<number, number>();
   for (const outcome of outcomes) {
     byStatus.set(outcome.status, (byStatus.get(outcome.status) ?? 0) + 1);
@@ -83,7 +88,9 @@ async function main(): Promise<void> {
   const elapsedSeconds = (performance.now() - started) / 1000;
 
   console.log(`elapsed: ${elapsedSeconds.toFixed(2)}s`);
-  console.log(`throughput: ${(outcomes.length / elapsedSeconds).toFixed(1)} req/s`);
+  console.log(
+    `throughput: ${(outcomes.length / elapsedSeconds).toFixed(1)} req/s`,
+  );
   summarize(outcomes);
 }
 

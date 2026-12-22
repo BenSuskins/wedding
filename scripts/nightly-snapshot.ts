@@ -19,9 +19,13 @@ function readConfig(): SnapshotConfig {
   if (!databaseUrl) throw new Error("DATABASE_URL is not set");
   const backupDir = process.env.BACKUP_DIR ?? "/var/backups/wedding";
   const retentionRaw = process.env.BACKUP_RETENTION_DAYS;
-  const retentionDays = retentionRaw ? Number.parseInt(retentionRaw, 10) : DEFAULT_RETENTION_DAYS;
+  const retentionDays = retentionRaw
+    ? Number.parseInt(retentionRaw, 10)
+    : DEFAULT_RETENTION_DAYS;
   if (!Number.isFinite(retentionDays) || retentionDays < 1) {
-    throw new Error(`BACKUP_RETENTION_DAYS must be a positive integer, got ${retentionRaw}`);
+    throw new Error(
+      `BACKUP_RETENTION_DAYS must be a positive integer, got ${retentionRaw}`,
+    );
   }
   return { backupDir, databaseUrl, retentionDays, now: new Date() };
 }
@@ -30,7 +34,10 @@ function timestampSlug(now: Date): string {
   return now.toISOString().replace(/[:]/g, "-").replace(/\..+$/, "Z");
 }
 
-async function writeCsvSnapshot(config: SnapshotConfig, slug: string): Promise<string> {
+async function writeCsvSnapshot(
+  config: SnapshotConfig,
+  slug: string,
+): Promise<string> {
   const prisma = createPrismaClient(config.databaseUrl);
   try {
     const result = await exportRsvpCsv(prisma);
@@ -47,9 +54,13 @@ async function writeCsvSnapshot(config: SnapshotConfig, slug: string): Promise<s
 
 function runPgDump(databaseUrl: string, outputPath: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn("pg_dump", ["--format=custom", "--file", outputPath, databaseUrl], {
-      stdio: ["ignore", "inherit", "inherit"],
-    });
+    const child = spawn(
+      "pg_dump",
+      ["--format=custom", "--file", outputPath, databaseUrl],
+      {
+        stdio: ["ignore", "inherit", "inherit"],
+      },
+    );
     child.on("error", reject);
     child.on("exit", (code) => {
       if (code === 0) resolve();
@@ -59,7 +70,8 @@ function runPgDump(databaseUrl: string, outputPath: string): Promise<void> {
 }
 
 async function pruneOldSnapshots(config: SnapshotConfig): Promise<string[]> {
-  const cutoffMs = config.now.getTime() - config.retentionDays * 24 * 60 * 60 * 1000;
+  const cutoffMs =
+    config.now.getTime() - config.retentionDays * 24 * 60 * 60 * 1000;
   const entries = await readdir(config.backupDir, { withFileTypes: true });
   const removed: string[] = [];
   for (const entry of entries) {
@@ -93,7 +105,9 @@ async function main(): Promise<void> {
 
   const removed = await pruneOldSnapshots(config);
   if (removed.length > 0) {
-    console.log(`[snapshot] pruned ${removed.length} file(s) older than ${config.retentionDays} day(s)`);
+    console.log(
+      `[snapshot] pruned ${removed.length} file(s) older than ${config.retentionDays} day(s)`,
+    );
   }
 }
 

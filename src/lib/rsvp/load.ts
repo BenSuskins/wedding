@@ -51,7 +51,9 @@ export function loadRsvpStateByToken(
       verification.error.kind === "malformed"
         ? ("token_malformed" as const)
         : ("token_signature_mismatch" as const);
-    return ResultAsync.fromSafePromise(Promise.resolve(null)).andThen(() => err({ kind }));
+    return ResultAsync.fromSafePromise(Promise.resolve(null)).andThen(() =>
+      err({ kind }),
+    );
   }
 
   const { inviteId, tokenVersion } = verification.value;
@@ -67,14 +69,17 @@ export function loadRsvpStateByToken(
     unexpectedError,
   )
     .andThen((invite) => {
-      if (!invite || invite.deletedAt) return err(notFoundError("invite", inviteId));
+      if (!invite || invite.deletedAt)
+        return err(notFoundError("invite", inviteId));
       if (invite.tokenVersion !== tokenVersion) {
         return err({ kind: "token_version_stale" as const });
       }
       return ok(invite);
     })
     .andThen((invite) => {
-      const allowedEventIds = invite.eventAllowances.map((allowance) => allowance.eventId);
+      const allowedEventIds = invite.eventAllowances.map(
+        (allowance) => allowance.eventId,
+      );
       const guestIds = invite.guests.map((guest) => guest.id);
 
       return ResultAsync.fromPromise(
@@ -88,7 +93,9 @@ export function loadRsvpStateByToken(
               OR: [{ eventId: { in: allowedEventIds } }, { eventId: null }],
             },
             orderBy: [{ orderIndex: "asc" }, { title: "asc" }],
-            include: { options: { orderBy: [{ orderIndex: "asc" }, { label: "asc" }] } },
+            include: {
+              options: { orderBy: [{ orderIndex: "asc" }, { label: "asc" }] },
+            },
           }),
           prisma.rsvpResponse.findMany({
             where: {
@@ -120,7 +127,10 @@ export function loadRsvpStateByToken(
           createdAt: event.createdAt,
           updatedAt: event.updatedAt,
           courses: courseRows
-            .filter((course) => course.eventId === event.id || course.eventId === null)
+            .filter(
+              (course) =>
+                course.eventId === event.id || course.eventId === null,
+            )
             .map((course) => ({
               id: course.id,
               eventId: course.eventId,

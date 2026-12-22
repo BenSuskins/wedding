@@ -24,7 +24,9 @@ export async function saveThemeAction(
     if (safe) overrides[key] = safe;
   }
 
-  const result = await setSiteSetting(getPrismaClient(), "theme_colors", { overrides });
+  const result = await setSiteSetting(getPrismaClient(), "theme_colors", {
+    overrides,
+  });
   if (result.isErr()) {
     return { error: `Save failed: ${result.error.kind}` };
   }

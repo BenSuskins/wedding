@@ -16,12 +16,20 @@ describe("chooseHeroImagePath", () => {
   });
 
   it("picks the image indexed by the random value", () => {
-    expect(chooseHeroImagePath(slideshowPaths, null, () => 0)).toBe("/images/a.jpg");
-    expect(chooseHeroImagePath(slideshowPaths, null, () => 0.5)).toBe("/images/b.jpg");
-    expect(chooseHeroImagePath(slideshowPaths, null, () => 0.99)).toBe("/images/c.jpg");
+    expect(chooseHeroImagePath(slideshowPaths, null, () => 0)).toBe(
+      "/images/a.jpg",
+    );
+    expect(chooseHeroImagePath(slideshowPaths, null, () => 0.5)).toBe(
+      "/images/b.jpg",
+    );
+    expect(chooseHeroImagePath(slideshowPaths, null, () => 0.99)).toBe(
+      "/images/c.jpg",
+    );
   });
 
   it("never returns undefined even for a random value of exactly 1", () => {
-    expect(chooseHeroImagePath(slideshowPaths, null, () => 1)).toBe("/images/c.jpg");
+    expect(chooseHeroImagePath(slideshowPaths, null, () => 1)).toBe(
+      "/images/c.jpg",
+    );
   });
 });

@@ -15,8 +15,8 @@ export default async function AdminThemePage() {
       <header className="mb-8">
         <h2 className="font-serif text-3xl">Theme</h2>
         <p className="mt-2 text-[color:var(--color-muted)]">
-          Customise colours and fonts. The colour swatches update as you type. Save to apply
-          site-wide.
+          Customise colours and fonts. The colour swatches update as you type.
+          Save to apply site-wide.
         </p>
       </header>
       <ThemeEditor initialOverrides={overrides} />

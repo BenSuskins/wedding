@@ -62,13 +62,17 @@ export function buildRsvpExportRows(
           eventAllowances: { select: { eventId: true } },
         },
       }),
-      prisma.event.findMany({ orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }] }),
+      prisma.event.findMany({
+        orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }],
+      }),
       prisma.rsvpResponse.findMany({
         where: { deletedAt: null },
         include: {
           menuSelections: {
             include: {
-              option: { select: { label: true, course: { select: { title: true } } } },
+              option: {
+                select: { label: true, course: { select: { title: true } } },
+              },
             },
           },
         },
@@ -77,9 +81,13 @@ export function buildRsvpExportRows(
     unexpectedError,
   ).map(([invites, events, responses]) => {
     const eventById = new Map(events.map((event) => [event.id, event]));
-    const responseKey = (guestId: string, eventId: string) => `${guestId}::${eventId}`;
+    const responseKey = (guestId: string, eventId: string) =>
+      `${guestId}::${eventId}`;
     const responseByGuestEvent = new Map(
-      responses.map((response) => [responseKey(response.guestId, response.eventId), response]),
+      responses.map((response) => [
+        responseKey(response.guestId, response.eventId),
+        response,
+      ]),
     );
 
     const rows: RsvpExportRow[] = [];
@@ -88,7 +96,9 @@ export function buildRsvpExportRows(
         for (const allowance of invite.eventAllowances) {
           const event = eventById.get(allowance.eventId);
           if (!event) continue;
-          const response = responseByGuestEvent.get(responseKey(guest.id, event.id));
+          const response = responseByGuestEvent.get(
+            responseKey(guest.id, event.id),
+          );
 
           const menuSelections = response
             ? response.menuSelections
@@ -131,7 +141,9 @@ export function buildRsvpExportRows(
   });
 }
 
-export function renderRsvpExportCsv(rows: ReadonlyArray<RsvpExportRow>): string {
+export function renderRsvpExportCsv(
+  rows: ReadonlyArray<RsvpExportRow>,
+): string {
   const body: CsvCell[][] = rows.map((row) => [
     row.inviteId,
     row.rsvpMode,

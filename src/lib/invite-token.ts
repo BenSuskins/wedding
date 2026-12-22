@@ -8,8 +8,7 @@ export interface InviteTokenPayload {
 }
 
 export type InviteTokenError =
-  | { kind: "malformed" }
-  | { kind: "signature_mismatch" };
+  { kind: "malformed" } | { kind: "signature_mismatch" };
 
 export interface InviteTokenSigner {
   sign(payload: InviteTokenPayload): string;
@@ -31,7 +30,11 @@ function fromBase64Url(input: string): Buffer | null {
   }
 }
 
-function computeSignature(secret: string, inviteId: string, tokenVersion: number): Buffer {
+function computeSignature(
+  secret: string,
+  inviteId: string,
+  tokenVersion: number,
+): Buffer {
   const mac = createHmac("sha256", secret);
   mac.update(inviteId);
   mac.update(SEPARATOR);
@@ -46,7 +49,11 @@ export function createHmacInviteTokenSigner(secret: string): InviteTokenSigner {
 
   return {
     sign(payload) {
-      const signature = computeSignature(secret, payload.inviteId, payload.tokenVersion);
+      const signature = computeSignature(
+        secret,
+        payload.inviteId,
+        payload.tokenVersion,
+      );
       const parts = [
         toBase64Url(Buffer.from(payload.inviteId, "utf8")),
         toBase64Url(Buffer.from(String(payload.tokenVersion), "utf8")),

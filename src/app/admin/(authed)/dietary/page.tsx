@@ -31,7 +31,9 @@ export default async function AdminDietaryPage() {
       <section>
         <h3 className="font-serif text-xl">Dietary notes</h3>
         {dietary.length === 0 ? (
-          <p className="mt-4 text-sm text-[color:var(--color-muted)]">No dietary notes submitted.</p>
+          <p className="mt-4 text-sm text-[color:var(--color-muted)]">
+            No dietary notes submitted.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-[color:var(--color-ink)]/10">
             {dietary.map((invite) => (
@@ -49,7 +51,9 @@ export default async function AdminDietaryPage() {
       <section>
         <h3 className="font-serif text-xl">Song requests</h3>
         {songs.length === 0 ? (
-          <p className="mt-4 text-sm text-[color:var(--color-muted)]">No song requests submitted.</p>
+          <p className="mt-4 text-sm text-[color:var(--color-muted)]">
+            No song requests submitted.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-[color:var(--color-ink)]/10">
             {songs.map((invite) => (

@@ -38,7 +38,11 @@ const eventBaseSchema = z
     title: z.string().trim().min(1, "title is required").max(200),
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date(),
-    locationName: z.string().trim().min(1, "location name is required").max(200),
+    locationName: z
+      .string()
+      .trim()
+      .min(1, "location name is required")
+      .max(200),
     locationAddress: z
       .string()
       .trim()
@@ -68,7 +72,9 @@ export function listEvents(
   prisma: PrismaClient,
 ): ResultAsync<EventRecord[], EventError> {
   return ResultAsync.fromPromise(
-    prisma.event.findMany({ orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }] }),
+    prisma.event.findMany({
+      orderBy: [{ orderIndex: "asc" }, { startsAt: "asc" }],
+    }),
     unexpectedError,
   );
 }
@@ -147,7 +153,8 @@ function upsertData(
     ? prisma.event.update({ where: { id }, data: payload })
     : prisma.event.create({ data: payload });
   return ResultAsync.fromPromise(promise, (cause) => {
-    if (isPrismaUniqueViolation(cause, "slug")) return slugTakenError(data.slug);
+    if (isPrismaUniqueViolation(cause, "slug"))
+      return slugTakenError(data.slug);
     if (id && isPrismaKnownNotFound(cause)) return notFoundError("event", id);
     return unexpectedError(cause);
   });

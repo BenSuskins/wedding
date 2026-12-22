@@ -65,19 +65,31 @@ describe("content block service", () => {
     expect(block.bodyMarkdown).toBe("Second draft");
     expect(block.updatedByAdmin).toBe("admin-2");
 
-    const count = await harness.prisma.contentBlock.count({ where: { key: "travel" } });
+    const count = await harness.prisma.contentBlock.count({
+      where: { key: "travel" },
+    });
     expect(count).toBe(1);
   });
 
   it("stores separate records for the same key with different locales", async () => {
     await upsertContentBlock(harness.prisma, {
-      key: "travel", locale: "en", title: "Travel", bodyMarkdown: "English", updatedByAdmin: null,
+      key: "travel",
+      locale: "en",
+      title: "Travel",
+      bodyMarkdown: "English",
+      updatedByAdmin: null,
     });
     await upsertContentBlock(harness.prisma, {
-      key: "travel", locale: "fr", title: "Voyage", bodyMarkdown: "Français", updatedByAdmin: null,
+      key: "travel",
+      locale: "fr",
+      title: "Voyage",
+      bodyMarkdown: "Français",
+      updatedByAdmin: null,
     });
 
-    const count = await harness.prisma.contentBlock.count({ where: { key: "travel" } });
+    const count = await harness.prisma.contentBlock.count({
+      where: { key: "travel" },
+    });
     expect(count).toBe(2);
 
     const en = await getContentBlockByKey(harness.prisma, "travel", "en");
@@ -127,20 +139,60 @@ describe("content block service", () => {
   });
 
   it("lists all content blocks ordered by key then locale", async () => {
-    await upsertContentBlock(harness.prisma, { key: "zulu", locale: "en", title: "Zulu", bodyMarkdown: "z", updatedByAdmin: null });
-    await upsertContentBlock(harness.prisma, { key: "alpha", locale: "fr", title: "Alpha FR", bodyMarkdown: "a-fr", updatedByAdmin: null });
-    await upsertContentBlock(harness.prisma, { key: "alpha", locale: "en", title: "Alpha", bodyMarkdown: "a", updatedByAdmin: null });
+    await upsertContentBlock(harness.prisma, {
+      key: "zulu",
+      locale: "en",
+      title: "Zulu",
+      bodyMarkdown: "z",
+      updatedByAdmin: null,
+    });
+    await upsertContentBlock(harness.prisma, {
+      key: "alpha",
+      locale: "fr",
+      title: "Alpha FR",
+      bodyMarkdown: "a-fr",
+      updatedByAdmin: null,
+    });
+    await upsertContentBlock(harness.prisma, {
+      key: "alpha",
+      locale: "en",
+      title: "Alpha",
+      bodyMarkdown: "a",
+      updatedByAdmin: null,
+    });
 
     const result = await listContentBlocks(harness.prisma);
     expect(result.isOk()).toBe(true);
     const blocks = result._unsafeUnwrap();
-    expect(blocks.map((b) => `${b.key}/${b.locale}`)).toEqual(["alpha/en", "alpha/fr", "zulu/en"]);
+    expect(blocks.map((b) => `${b.key}/${b.locale}`)).toEqual([
+      "alpha/en",
+      "alpha/fr",
+      "zulu/en",
+    ]);
   });
 
   it("lists available locales for a key", async () => {
-    await upsertContentBlock(harness.prisma, { key: "faq", locale: "en", title: "FAQ", bodyMarkdown: "en", updatedByAdmin: null });
-    await upsertContentBlock(harness.prisma, { key: "faq", locale: "fr", title: "FAQ FR", bodyMarkdown: "fr", updatedByAdmin: null });
-    await upsertContentBlock(harness.prisma, { key: "faq", locale: "de", title: "FAQ DE", bodyMarkdown: "de", updatedByAdmin: null });
+    await upsertContentBlock(harness.prisma, {
+      key: "faq",
+      locale: "en",
+      title: "FAQ",
+      bodyMarkdown: "en",
+      updatedByAdmin: null,
+    });
+    await upsertContentBlock(harness.prisma, {
+      key: "faq",
+      locale: "fr",
+      title: "FAQ FR",
+      bodyMarkdown: "fr",
+      updatedByAdmin: null,
+    });
+    await upsertContentBlock(harness.prisma, {
+      key: "faq",
+      locale: "de",
+      title: "FAQ DE",
+      bodyMarkdown: "de",
+      updatedByAdmin: null,
+    });
 
     const result = await listLocalesForKey(harness.prisma, "faq");
     expect(result.isOk()).toBe(true);

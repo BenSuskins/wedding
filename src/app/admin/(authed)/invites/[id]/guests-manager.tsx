@@ -24,7 +24,11 @@ interface GuestsManagerProps {
   events: EventSummary[];
 }
 
-export function GuestsManager({ inviteId, guests, events }: GuestsManagerProps) {
+export function GuestsManager({
+  inviteId,
+  guests,
+  events,
+}: GuestsManagerProps) {
   return (
     <div className="mt-4 space-y-6">
       <ul className="divide-y divide-[color:var(--color-ink)]/10">
@@ -34,7 +38,9 @@ export function GuestsManager({ inviteId, guests, events }: GuestsManagerProps) 
           </li>
         ))}
         {guests.length === 0 ? (
-          <li className="py-3 text-sm text-[color:var(--color-muted)]">No guests on this invite.</li>
+          <li className="py-3 text-sm text-[color:var(--color-muted)]">
+            No guests on this invite.
+          </li>
         ) : null}
       </ul>
       <AddGuest inviteId={inviteId} nextOrderIndex={guests.length} />
@@ -67,7 +73,11 @@ function GuestRow({
           required
           className="flex-1 rounded border border-[color:var(--color-ink)]/20 bg-white px-3 py-2"
         />
-        <input type="hidden" name="orderIndex" defaultValue={guest.orderIndex} />
+        <input
+          type="hidden"
+          name="orderIndex"
+          defaultValue={guest.orderIndex}
+        />
         <button
           type="submit"
           disabled={isPending}
@@ -89,7 +99,9 @@ function GuestRow({
       {events.length > 0 ? (
         <div className="flex flex-wrap gap-2 pl-1">
           {events.map((event) => {
-            const response = guest.responses.find((r) => r.eventId === event.id);
+            const response = guest.responses.find(
+              (r) => r.eventId === event.id,
+            );
             if (!response) {
               return (
                 <span
@@ -119,13 +131,22 @@ function GuestRow({
   );
 }
 
-function AddGuest({ inviteId, nextOrderIndex }: { inviteId: string; nextOrderIndex: number }) {
+function AddGuest({
+  inviteId,
+  nextOrderIndex,
+}: {
+  inviteId: string;
+  nextOrderIndex: number;
+}) {
   const bound = async (prev: GuestFormState, data: FormData) =>
     addGuestAction(inviteId, prev, data);
   const [state, action, isPending] = useActionState(bound, initialState);
 
   return (
-    <form action={action} className="flex flex-wrap items-center gap-3 rounded border border-dashed border-[color:var(--color-ink)]/20 p-3">
+    <form
+      action={action}
+      className="flex flex-wrap items-center gap-3 rounded border border-dashed border-[color:var(--color-ink)]/20 p-3"
+    >
       <input
         type="text"
         name="displayName"

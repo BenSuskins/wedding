@@ -35,7 +35,9 @@ function buildNextAuth(): NextAuthResult {
               issuer: env.oidcIssuer,
               clientId: env.oidcClientId,
               clientSecret: env.oidcClientSecret,
-              checks: ["pkce", "state"] as ("pkce" | "state" | "nonce" | "none")[],
+              checks: ["pkce", "state"] as (
+                "pkce" | "state" | "nonce" | "none"
+              )[],
             },
           ]
         : []),
@@ -59,7 +61,11 @@ function buildNextAuth(): NextAuthResult {
           const prisma = getPrismaClient();
           const adminUser = await prisma.adminUser.upsert({
             where: { oidcSub: "credentials:admin" },
-            create: { oidcSub: "credentials:admin", email: null, lastSeenAt: new Date() },
+            create: {
+              oidcSub: "credentials:admin",
+              email: null,
+              lastSeenAt: new Date(),
+            },
             update: { lastSeenAt: new Date() },
           });
           const enriched = token as typeof token & AdminJwtFields;
@@ -67,7 +73,8 @@ function buildNextAuth(): NextAuthResult {
           enriched.oidcSub = "credentials:admin";
         } else if (account && profile?.sub) {
           const prisma = getPrismaClient();
-          const email = typeof profile.email === "string" ? profile.email : null;
+          const email =
+            typeof profile.email === "string" ? profile.email : null;
           const adminUser = await prisma.adminUser.upsert({
             where: { oidcSub: profile.sub },
             create: {
@@ -90,7 +97,8 @@ function buildNextAuth(): NextAuthResult {
       },
       async session({ session, token }) {
         const enriched = token as typeof token & AdminJwtFields;
-        if (enriched.adminUserId) session.user.adminUserId = enriched.adminUserId;
+        if (enriched.adminUserId)
+          session.user.adminUserId = enriched.adminUserId;
         if (enriched.oidcSub) session.user.oidcSub = enriched.oidcSub;
         return session;
       },

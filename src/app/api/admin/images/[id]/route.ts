@@ -9,7 +9,9 @@ import { auth } from "@/server/auth";
 export const runtime = "nodejs";
 
 function getUploadDir(): string {
-  return process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
+  return (
+    process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads")
+  );
 }
 
 export async function DELETE(

@@ -61,7 +61,10 @@ describe("rsvp submit service", () => {
     const guest = invite.guests[0]!;
 
     const course = (
-      await createMenuCourse(harness.prisma, { eventId: event.id, title: "Main" })
+      await createMenuCourse(harness.prisma, {
+        eventId: event.id,
+        title: "Main",
+      })
     )._unsafeUnwrap();
     const option = (
       await createMenuOption(harness.prisma, course.id, { label: "Salmon" })
@@ -152,7 +155,10 @@ describe("rsvp submit service", () => {
       where: { inviteId: invite.id },
       orderBy: { occurredAt: "asc" },
     });
-    expect(auditRows.map((row) => row.action)).toEqual(["create_rsvp", "update_rsvp"]);
+    expect(auditRows.map((row) => row.action)).toEqual([
+      "create_rsvp",
+      "update_rsvp",
+    ]);
   });
 
   it("rejects submissions past the deadline", async () => {
@@ -231,7 +237,9 @@ describe("rsvp submit service", () => {
       })
     )._unsafeUnwrap();
     const foreignOption = (
-      await createMenuOption(harness.prisma, foreignCourse.id, { label: "Nope" })
+      await createMenuOption(harness.prisma, foreignCourse.id, {
+        label: "Nope",
+      })
     )._unsafeUnwrap();
 
     const clock = createFakeClock(new Date("2026-05-01T00:00:00Z"));
@@ -243,7 +251,9 @@ describe("rsvp submit service", () => {
         guestId: invite.guests[0]!.id,
         eventId: event.id,
         attending: true,
-        menuSelections: [{ courseId: foreignCourse.id, optionId: foreignOption.id }],
+        menuSelections: [
+          { courseId: foreignCourse.id, optionId: foreignOption.id },
+        ],
         actor: { kind: "guest_token", ref: invite.id },
       },
       null,

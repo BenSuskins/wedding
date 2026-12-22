@@ -22,7 +22,9 @@ export interface InviteFormState {
   issues?: ReadonlyArray<{ path: string; message: string }>;
 }
 
-function parseGuestsJson(raw: FormDataEntryValue | null): CreateInviteInput["guests"] {
+function parseGuestsJson(
+  raw: FormDataEntryValue | null,
+): CreateInviteInput["guests"] {
   if (typeof raw !== "string" || !raw.trim()) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -31,11 +33,13 @@ function parseGuestsJson(raw: FormDataEntryValue | null): CreateInviteInput["gue
       .map((entry, index) => {
         if (typeof entry !== "object" || entry === null) return null;
         const record = entry as Record<string, unknown>;
-        const displayName = typeof record.displayName === "string" ? record.displayName : "";
+        const displayName =
+          typeof record.displayName === "string" ? record.displayName : "";
         if (!displayName.trim()) return null;
         return {
           displayName: displayName.trim(),
-          orderIndex: typeof record.orderIndex === "number" ? record.orderIndex : index,
+          orderIndex:
+            typeof record.orderIndex === "number" ? record.orderIndex : index,
         };
       })
       .filter((guest): guest is NonNullable<typeof guest> => guest !== null);
@@ -70,7 +74,10 @@ export async function createInviteAction(
   const result = await createInvite(getPrismaClient(), input);
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return { error: `Create failed: ${result.error.kind}` };
   }
@@ -96,7 +103,10 @@ export async function updateInviteCoreAction(
   });
   if (coreResult.isErr()) {
     if (coreResult.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: coreResult.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: coreResult.error.issues,
+      };
     }
     if (coreResult.error.kind === "not_found") {
       return { error: "This invite has been deleted." };
@@ -110,7 +120,9 @@ export async function updateInviteCoreAction(
     parseEventIds(formData),
   );
   if (allowancesResult.isErr()) {
-    return { error: `Save failed on event allowances: ${allowancesResult.error.kind}` };
+    return {
+      error: `Save failed on event allowances: ${allowancesResult.error.kind}`,
+    };
   }
 
   revalidatePath("/admin/invites");
@@ -156,7 +168,10 @@ export async function addGuestAction(
   });
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     return { error: `Add failed: ${result.error.kind}` };
   }
@@ -177,7 +192,10 @@ export async function updateGuestAction(
   });
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     if (result.error.kind === "not_found") {
       return { error: "This guest no longer exists." };
@@ -188,7 +206,10 @@ export async function updateGuestAction(
   return {};
 }
 
-export async function removeGuestAction(inviteId: string, guestId: string): Promise<void> {
+export async function removeGuestAction(
+  inviteId: string,
+  guestId: string,
+): Promise<void> {
   await requireAdminIdentity();
   const result = await softDeleteGuest(getPrismaClient(), guestId, inviteId);
   if (result.isErr() && result.error.kind !== "not_found") {

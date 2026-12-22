@@ -13,7 +13,10 @@ export function runInviteTokenSignerContract(
 
       const result = signer.verify(token);
       expect(result.isOk()).toBe(true);
-      expect(result._unsafeUnwrap()).toEqual({ inviteId: "inv_123", tokenVersion: 1 });
+      expect(result._unsafeUnwrap()).toEqual({
+        inviteId: "inv_123",
+        tokenVersion: 1,
+      });
     });
 
     it("distinguishes signatures across token versions", () => {

@@ -1,4 +1,7 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import {
+  PostgreSqlContainer,
+  type StartedPostgreSqlContainer,
+} from "@testcontainers/postgresql";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -14,10 +17,14 @@ describe("contract smoke: real postgres via testcontainers", () => {
   });
 
   it("can connect and run SELECT 1", async () => {
-    const client = new Client({ connectionString: container.getConnectionUri() });
+    const client = new Client({
+      connectionString: container.getConnectionUri(),
+    });
     await client.connect();
     try {
-      const result = await client.query<{ value: number }>("SELECT 1::int AS value");
+      const result = await client.query<{ value: number }>(
+        "SELECT 1::int AS value",
+      );
       expect(result.rows[0]?.value).toBe(1);
     } finally {
       await client.end();

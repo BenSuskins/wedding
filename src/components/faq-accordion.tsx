@@ -23,7 +23,9 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
             <dt>
               <button
                 className="flex w-full items-baseline justify-between gap-4 py-[1.4rem] text-left font-serif text-[length:clamp(1.2rem,1.1rem+0.5vw,1.5rem)] font-normal transition-colors hover:text-[color:var(--color-cornflower)]"
-                style={{ color: isOpen ? "var(--color-cornflower)" : undefined }}
+                style={{
+                  color: isOpen ? "var(--color-cornflower)" : undefined,
+                }}
                 aria-expanded={isOpen}
                 aria-controls={answerId}
                 onClick={() => setOpenIndex(isOpen ? null : index)}

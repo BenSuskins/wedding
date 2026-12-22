@@ -10,7 +10,9 @@ export function GuestsBuilder() {
   const [guests, setGuests] = useState<DraftGuest[]>([{ displayName: "" }]);
 
   const update = (index: number, patch: Partial<DraftGuest>) => {
-    setGuests((prev) => prev.map((guest, i) => (i === index ? { ...guest, ...patch } : guest)));
+    setGuests((prev) =>
+      prev.map((guest, i) => (i === index ? { ...guest, ...patch } : guest)),
+    );
   };
   const remove = (index: number) => {
     setGuests((prev) => prev.filter((_, i) => i !== index));
@@ -39,7 +41,9 @@ export function GuestsBuilder() {
               aria-label={`Guest ${index + 1} name`}
               placeholder="Full name"
               value={guest.displayName}
-              onChange={(event) => update(index, { displayName: event.target.value })}
+              onChange={(event) =>
+                update(index, { displayName: event.target.value })
+              }
               className="flex-1 rounded border border-[color:var(--color-ink)]/20 bg-white px-3 py-2"
             />
             {guests.length > 1 ? (

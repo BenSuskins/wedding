@@ -4,7 +4,10 @@ import { useActionState, useId, useState } from "react";
 
 import type { MenuCourseRecord } from "@/lib/rsvp/menu";
 
-import { emptyRsvpActionState, type RsvpActionState } from "./rsvp-action-state";
+import {
+  emptyRsvpActionState,
+  type RsvpActionState,
+} from "./rsvp-action-state";
 import { submitRsvpAction } from "./actions";
 
 export interface ExistingResponse {
@@ -36,7 +39,10 @@ export function GuestResponseForm({
   const courseIds = courses.map((course) => course.id);
   const bound = async (prev: RsvpActionState, data: FormData) =>
     submitRsvpAction(token, guestId, eventId, courseIds, prev, data);
-  const [state, action, isPending] = useActionState(bound, emptyRsvpActionState);
+  const [state, action, isPending] = useActionState(
+    bound,
+    emptyRsvpActionState,
+  );
   const [attending, setAttending] = useState(existing?.attending ?? false);
   const formId = useId();
 
@@ -48,7 +54,12 @@ export function GuestResponseForm({
   // Remounting uncontrolled inputs whenever the saved value actually changes keeps
   // defaultChecked in sync with the server; otherwise React's automatic form reset
   // (on a successful action) snaps fields back to their original mount-time value.
-  const attendingKey = existing?.attending === true ? "yes" : existing?.attending === false ? "no" : "unset";
+  const attendingKey =
+    existing?.attending === true
+      ? "yes"
+      : existing?.attending === false
+        ? "no"
+        : "unset";
 
   return (
     <form
@@ -65,7 +76,11 @@ export function GuestResponseForm({
             {eventTitle}
           </p>
         </div>
-        <fieldset key={attendingKey} className="flex items-center gap-3 text-sm" disabled={disabled}>
+        <fieldset
+          key={attendingKey}
+          className="flex items-center gap-3 text-sm"
+          disabled={disabled}
+        >
           <legend className="sr-only">Attending</legend>
           <label className="inline-flex items-center gap-2">
             <input
@@ -99,7 +114,10 @@ export function GuestResponseForm({
               {courses.map((course) => {
                 const selectedOptionId = selectionByCourse.get(course.id) ?? "";
                 return (
-                  <fieldset key={`${course.id}-${selectedOptionId}`} disabled={disabled}>
+                  <fieldset
+                    key={`${course.id}-${selectedOptionId}`}
+                    disabled={disabled}
+                  >
                     <legend className="block text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                       {course.title}
                     </legend>
@@ -117,7 +135,9 @@ export function GuestResponseForm({
                             className="mt-1"
                           />
                           <span>
-                            <span className="block font-medium">{option.label}</span>
+                            <span className="block font-medium">
+                              {option.label}
+                            </span>
                             {option.description ? (
                               <span className="block text-xs text-[color:var(--color-muted)]">
                                 {option.description}
@@ -149,7 +169,9 @@ export function GuestResponseForm({
           {state.error ? (
             <span className="text-red-700">{state.error}</span>
           ) : state.notice ? (
-            <span className="text-[color:var(--color-muted)]">{state.notice}</span>
+            <span className="text-[color:var(--color-muted)]">
+              {state.notice}
+            </span>
           ) : null}
         </div>
         <button

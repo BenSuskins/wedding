@@ -30,7 +30,10 @@ const upsertSchema = z.object({
     .trim()
     .min(2, "locale is required")
     .max(10, "locale must be 10 characters or fewer")
-    .regex(/^[a-z]{2,3}(-[A-Z]{2})?$/, "locale must be a valid BCP 47 tag (e.g. en, fr, en-GB)"),
+    .regex(
+      /^[a-z]{2,3}(-[A-Z]{2})?$/,
+      "locale must be a valid BCP 47 tag (e.g. en, fr, en-GB)",
+    ),
   title: z.string().trim().min(1, "title is required").max(200),
   bodyMarkdown: z.string().min(1, "body is required"),
   updatedByAdmin: z.string().trim().min(1).max(200).nullable(),
@@ -42,7 +45,9 @@ export function listContentBlocks(
   prisma: PrismaClient,
 ): ResultAsync<ContentBlockRecord[], ContentBlockError> {
   return ResultAsync.fromPromise(
-    prisma.contentBlock.findMany({ orderBy: [{ key: "asc" }, { locale: "asc" }] }),
+    prisma.contentBlock.findMany({
+      orderBy: [{ key: "asc" }, { locale: "asc" }],
+    }),
     unexpectedError,
   );
 }
@@ -56,7 +61,9 @@ export function getContentBlockByKey(
     prisma.contentBlock.findUnique({ where: { key_locale: { key, locale } } }),
     unexpectedError,
   ).andThen((record) =>
-    record ? ok(record) : err(notFoundError("content_block", `${key}/${locale}`)),
+    record
+      ? ok(record)
+      : err(notFoundError("content_block", `${key}/${locale}`)),
   );
 }
 
@@ -78,8 +85,10 @@ export function upsertContentBlock(
   prisma: PrismaClient,
   input: UpsertContentBlockInput,
 ): ResultAsync<ContentBlockRecord, ContentBlockError> {
-  const parsed: Result<z.output<typeof upsertSchema>, ContentBlockError> =
-    parseWithSchema(upsertSchema, input);
+  const parsed: Result<
+    z.output<typeof upsertSchema>,
+    ContentBlockError
+  > = parseWithSchema(upsertSchema, input);
   return parsed.asyncAndThen((data) =>
     ResultAsync.fromPromise(
       prisma.contentBlock.upsert({

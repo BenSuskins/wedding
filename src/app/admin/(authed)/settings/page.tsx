@@ -1,5 +1,8 @@
 import { listImageAssets } from "@/lib/content/image-asset";
-import { listSiteSettings, type SiteSettingRecord } from "@/lib/content/site-setting";
+import {
+  listSiteSettings,
+  type SiteSettingRecord,
+} from "@/lib/content/site-setting";
 import { getPrismaClient } from "@/server/db";
 
 import { ImagePickerForm } from "./image-picker-form";
@@ -17,12 +20,20 @@ function toDatetimeLocal(isoDate: string): string {
   return local.toISOString().slice(0, 16);
 }
 
-function SectionHeader({ title, description }: { title: string; description?: string }) {
+function SectionHeader({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
   return (
     <div className="border-b border-[color:var(--color-ink)]/10 pb-2">
       <h3 className="font-serif text-lg">{title}</h3>
       {description && (
-        <p className="mt-0.5 text-sm text-[color:var(--color-muted)]">{description}</p>
+        <p className="mt-0.5 text-sm text-[color:var(--color-muted)]">
+          {description}
+        </p>
       )}
     </div>
   );
@@ -75,7 +86,9 @@ export default async function AdminSettingsPage() {
           label="Couple names (site title)"
           inputType="text"
           currentValue={
-            siteTitle && siteTitle.key === "site_title" ? siteTitle.value.title : ""
+            siteTitle && siteTitle.key === "site_title"
+              ? siteTitle.value.title
+              : ""
           }
           updatedAt={siteTitle?.updatedAt ?? null}
         />
@@ -125,7 +138,9 @@ export default async function AdminSettingsPage() {
           currentPaths={
             heroImages && heroImages.key === "hero_image_paths"
               ? heroImages.value.paths
-              : heroImage && heroImage.key === "hero_image_path" && heroImage.value.path
+              : heroImage &&
+                  heroImage.key === "hero_image_path" &&
+                  heroImage.value.path
                 ? [heroImage.value.path]
                 : []
           }
@@ -158,7 +173,9 @@ export default async function AdminSettingsPage() {
           settingKey="travel_image_path"
           label="Travel section image"
           currentPath={
-            travelImage && travelImage.key === "travel_image_path" ? travelImage.value.path : ""
+            travelImage && travelImage.key === "travel_image_path"
+              ? travelImage.value.path
+              : ""
           }
           initialAssets={assets}
           updatedAt={travelImage?.updatedAt ?? null}
@@ -176,7 +193,9 @@ export default async function AdminSettingsPage() {
           label="Browser tab title"
           inputType="text"
           currentValue={
-            pageTitle && pageTitle.key === "page_title" ? pageTitle.value.title : ""
+            pageTitle && pageTitle.key === "page_title"
+              ? pageTitle.value.title
+              : ""
           }
           updatedAt={pageTitle?.updatedAt ?? null}
         />
@@ -196,7 +215,9 @@ export default async function AdminSettingsPage() {
           label="Hero pre-title text"
           inputType="text"
           currentValue={
-            heroPretitle && heroPretitle.key === "hero_pretitle" ? heroPretitle.value.text : ""
+            heroPretitle && heroPretitle.key === "hero_pretitle"
+              ? heroPretitle.value.text
+              : ""
           }
           updatedAt={heroPretitle?.updatedAt ?? null}
         />
@@ -205,7 +226,9 @@ export default async function AdminSettingsPage() {
           label="RSVP section heading"
           inputType="text"
           currentValue={
-            rsvpHeading && rsvpHeading.key === "rsvp_heading" ? rsvpHeading.value.text : ""
+            rsvpHeading && rsvpHeading.key === "rsvp_heading"
+              ? rsvpHeading.value.text
+              : ""
           }
           updatedAt={rsvpHeading?.updatedAt ?? null}
         />

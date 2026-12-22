@@ -78,13 +78,25 @@ describe("in-memory rate limiter", () => {
   it("rejects invalid configuration at construction time", () => {
     const clock = createFakeClock(new Date());
     expect(() =>
-      createInMemoryRateLimiter(clock, { capacity: 0, refillTokens: 1, refillIntervalMs: 1 }),
+      createInMemoryRateLimiter(clock, {
+        capacity: 0,
+        refillTokens: 1,
+        refillIntervalMs: 1,
+      }),
     ).toThrow();
     expect(() =>
-      createInMemoryRateLimiter(clock, { capacity: 1, refillTokens: 0, refillIntervalMs: 1 }),
+      createInMemoryRateLimiter(clock, {
+        capacity: 1,
+        refillTokens: 0,
+        refillIntervalMs: 1,
+      }),
     ).toThrow();
     expect(() =>
-      createInMemoryRateLimiter(clock, { capacity: 1, refillTokens: 1, refillIntervalMs: 0 }),
+      createInMemoryRateLimiter(clock, {
+        capacity: 1,
+        refillTokens: 1,
+        refillIntervalMs: 0,
+      }),
     ).toThrow();
   });
 });

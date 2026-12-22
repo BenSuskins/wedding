@@ -68,13 +68,10 @@ export function submitRsvp(
       });
     }
 
-    return ResultAsync.fromPromise(
-      runSubmission(prisma, data),
-      (cause) => {
-        if (cause instanceof SubmissionError) return cause.error;
-        return unexpectedError(cause);
-      },
-    );
+    return ResultAsync.fromPromise(runSubmission(prisma, data), (cause) => {
+      if (cause instanceof SubmissionError) return cause.error;
+      return unexpectedError(cause);
+    });
   });
 }
 
@@ -91,7 +88,8 @@ async function runSubmission(
       eventAllowances: { select: { eventId: true } },
     },
   });
-  if (!invite) throw new SubmissionError(notFoundError("invite", data.inviteId));
+  if (!invite)
+    throw new SubmissionError(notFoundError("invite", data.inviteId));
 
   const guestBelongs = invite.guests.some((guest) => guest.id === data.guestId);
   if (!guestBelongs) throw new SubmissionError({ kind: "guest_not_in_invite" });
@@ -114,7 +112,9 @@ async function runSubmission(
 
   if (data.attending && data.menuSelections.length > 0) {
     const options = await prisma.menuOption.findMany({
-      where: { id: { in: data.menuSelections.map((selection) => selection.optionId) } },
+      where: {
+        id: { in: data.menuSelections.map((selection) => selection.optionId) },
+      },
       include: { course: { select: { id: true, eventId: true } } },
     });
     const optionsById = new Map(options.map((option) => [option.id, option]));
@@ -127,7 +127,10 @@ async function runSubmission(
           optionId: selection.optionId,
         });
       }
-      if (option.course.eventId !== null && option.course.eventId !== data.eventId) {
+      if (
+        option.course.eventId !== null &&
+        option.course.eventId !== data.eventId
+      ) {
         throw new SubmissionError({
           kind: "invalid_menu_option",
           courseId: selection.courseId,
@@ -139,13 +142,17 @@ async function runSubmission(
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.rsvpResponse.findUnique({
-      where: { guestId_eventId: { guestId: data.guestId, eventId: data.eventId } },
+      where: {
+        guestId_eventId: { guestId: data.guestId, eventId: data.eventId },
+      },
       select: { id: true },
     });
     const action = existing ? "update_rsvp" : "create_rsvp";
 
     const response = await tx.rsvpResponse.upsert({
-      where: { guestId_eventId: { guestId: data.guestId, eventId: data.eventId } },
+      where: {
+        guestId_eventId: { guestId: data.guestId, eventId: data.eventId },
+      },
       create: {
         guestId: data.guestId,
         eventId: data.eventId,
@@ -157,7 +164,9 @@ async function runSubmission(
       },
     });
 
-    await tx.rsvpMenuSelection.deleteMany({ where: { responseId: response.id } });
+    await tx.rsvpMenuSelection.deleteMany({
+      where: { responseId: response.id },
+    });
     if (data.attending && data.menuSelections.length > 0) {
       await tx.rsvpMenuSelection.createMany({
         data: data.menuSelections.map((selection) => ({

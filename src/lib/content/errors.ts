@@ -23,17 +23,10 @@ export function slugTakenError(slug: string): SlugTakenError {
 }
 
 export type ContentBlockError =
-  | NotFoundError<"content_block">
-  | ValidationError
-  | UnexpectedError;
+  NotFoundError<"content_block"> | ValidationError | UnexpectedError;
 
 export type SiteSettingError =
-  | NotFoundError<"site_setting">
-  | ValidationError
-  | UnexpectedError;
+  NotFoundError<"site_setting"> | ValidationError | UnexpectedError;
 
 export type EventError =
-  | NotFoundError<"event">
-  | SlugTakenError
-  | ValidationError
-  | UnexpectedError;
+  NotFoundError<"event"> | SlugTakenError | ValidationError | UnexpectedError;

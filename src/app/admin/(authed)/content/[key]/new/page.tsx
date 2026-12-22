@@ -24,7 +24,9 @@ export default async function AdminContentNewLocalePage({
       <header className="flex items-center justify-between">
         <div>
           <h2 className="font-serif text-3xl">Add translation</h2>
-          <p className="mt-1 text-sm text-[color:var(--color-muted)]">{sectionLabel}</p>
+          <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+            {sectionLabel}
+          </p>
         </div>
         <Link
           href="/admin/content"

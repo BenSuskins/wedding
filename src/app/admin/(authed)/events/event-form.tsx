@@ -36,13 +36,27 @@ export function EventForm({ action, initial, submitLabel }: EventFormProps) {
   return (
     <form action={formAction} className="mt-8 space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
-        <Field label="Title" name="title" defaultValue={initial?.title} issue={issueFor(state, "title")} required />
-        <Field label="Slug" name="slug" defaultValue={initial?.slug} issue={issueFor(state, "slug")} required />
+        <Field
+          label="Title"
+          name="title"
+          defaultValue={initial?.title}
+          issue={issueFor(state, "title")}
+          required
+        />
+        <Field
+          label="Slug"
+          name="slug"
+          defaultValue={initial?.slug}
+          issue={issueFor(state, "slug")}
+          required
+        />
         <Field
           label="Starts at"
           name="startsAt"
           type="datetime-local"
-          defaultValue={initial ? toLocalInputValue(initial.startsAt) : undefined}
+          defaultValue={
+            initial ? toLocalInputValue(initial.startsAt) : undefined
+          }
           issue={issueFor(state, "startsAt")}
           required
         />
@@ -137,7 +151,15 @@ interface FieldProps {
   issue?: string;
 }
 
-function Field({ label, name, type = "text", defaultValue, required, min, issue }: FieldProps) {
+function Field({
+  label,
+  name,
+  type = "text",
+  defaultValue,
+  required,
+  min,
+  issue,
+}: FieldProps) {
   return (
     <div>
       <label

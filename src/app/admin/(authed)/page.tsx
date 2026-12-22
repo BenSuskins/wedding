@@ -10,7 +10,11 @@ export const runtime = "nodejs";
 function formatDate(isoDate: string): string {
   const d = new Date(isoDate);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 function daysFrom(isoDate: string): number {
@@ -23,7 +27,12 @@ function daysFrom(isoDate: string): number {
 
 export default async function AdminDashboardPage() {
   const prisma = getPrismaClient();
-  const [statsResult, eventBreakdownResult, weddingDateResult, rsvpDeadlineResult] = await Promise.all([
+  const [
+    statsResult,
+    eventBreakdownResult,
+    weddingDateResult,
+    rsvpDeadlineResult,
+  ] = await Promise.all([
     getDashboardStats(prisma),
     getEventBreakdown(prisma),
     getSiteSetting(prisma, "wedding_date"),
@@ -31,9 +40,15 @@ export default async function AdminDashboardPage() {
   ]);
 
   const stats = statsResult.isOk() ? statsResult.value : null;
-  const eventBreakdown = eventBreakdownResult.isOk() ? eventBreakdownResult.value : [];
-  const weddingDate = weddingDateResult.isOk() ? weddingDateResult.value.value.isoDate : null;
-  const rsvpDeadline = rsvpDeadlineResult.isOk() ? rsvpDeadlineResult.value.value.isoDate : null;
+  const eventBreakdown = eventBreakdownResult.isOk()
+    ? eventBreakdownResult.value
+    : [];
+  const weddingDate = weddingDateResult.isOk()
+    ? weddingDateResult.value.value.isoDate
+    : null;
+  const rsvpDeadline = rsvpDeadlineResult.isOk()
+    ? rsvpDeadlineResult.value.value.isoDate
+    : null;
 
   const responseRate =
     stats && stats.totalInvites > 0
@@ -54,12 +69,18 @@ export default async function AdminDashboardPage() {
               <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                 Wedding day
               </p>
-              <p className="mt-1 font-serif text-xl">{formatDate(weddingDate)}</p>
+              <p className="mt-1 font-serif text-xl">
+                {formatDate(weddingDate)}
+              </p>
               {(() => {
                 const days = daysFrom(weddingDate);
                 return (
                   <p className="mt-0.5 text-sm text-[color:var(--color-muted)]">
-                    {days > 0 ? `${days} days to go` : days === 0 ? "Today!" : `${Math.abs(days)} days ago`}
+                    {days > 0
+                      ? `${days} days to go`
+                      : days === 0
+                        ? "Today!"
+                        : `${Math.abs(days)} days ago`}
                   </p>
                 );
               })()}
@@ -70,12 +91,18 @@ export default async function AdminDashboardPage() {
               <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                 RSVP deadline
               </p>
-              <p className="mt-1 font-serif text-xl">{formatDate(rsvpDeadline)}</p>
+              <p className="mt-1 font-serif text-xl">
+                {formatDate(rsvpDeadline)}
+              </p>
               {(() => {
                 const days = daysFrom(rsvpDeadline);
                 return (
                   <p className="mt-0.5 text-sm text-[color:var(--color-muted)]">
-                    {days > 0 ? `${days} days away` : days === 0 ? "Today" : "Passed"}
+                    {days > 0
+                      ? `${days} days away`
+                      : days === 0
+                        ? "Today"
+                        : "Passed"}
                   </p>
                 );
               })()}
@@ -91,15 +118,23 @@ export default async function AdminDashboardPage() {
               <dt className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                 Attending
               </dt>
-              <dd className="mt-2 font-serif text-4xl text-green-700">{stats.guestsAttending}</dd>
-              <p className="mt-1 text-sm text-[color:var(--color-muted)]">guests</p>
+              <dd className="mt-2 font-serif text-4xl text-green-700">
+                {stats.guestsAttending}
+              </dd>
+              <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+                guests
+              </p>
             </div>
             <div className="rounded border border-[color:var(--color-ink)]/10 p-5">
               <dt className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                 Declined
               </dt>
-              <dd className="mt-2 font-serif text-4xl text-red-700">{stats.guestsDeclined}</dd>
-              <p className="mt-1 text-sm text-[color:var(--color-muted)]">guests</p>
+              <dd className="mt-2 font-serif text-4xl text-red-700">
+                {stats.guestsDeclined}
+              </dd>
+              <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+                guests
+              </p>
             </div>
             <div className="rounded border border-[color:var(--color-ink)]/10 p-5">
               <dt className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
@@ -111,20 +146,26 @@ export default async function AdminDashboardPage() {
                   / {stats.totalInvites}
                 </span>
               </dd>
-              <p className="mt-1 text-sm text-[color:var(--color-muted)]">responded</p>
+              <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+                responded
+              </p>
             </div>
             <div className="rounded border border-[color:var(--color-ink)]/10 p-5">
               <dt className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
                 Awaiting
               </dt>
               <dd className="mt-2 font-serif text-4xl">{awaitingCount}</dd>
-              <p className="mt-1 text-sm text-[color:var(--color-muted)]">invites</p>
+              <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+                invites
+              </p>
             </div>
           </dl>
 
           <div>
             <div className="mb-2 flex items-center justify-between text-sm">
-              <span className="text-[color:var(--color-muted)]">Response progress</span>
+              <span className="text-[color:var(--color-muted)]">
+                Response progress
+              </span>
               <span className="font-[500]">
                 {responseRate}%{" "}
                 <span className="font-normal text-[color:var(--color-muted)]">
@@ -149,24 +190,41 @@ export default async function AdminDashboardPage() {
           </p>
           <div className="space-y-3">
             {eventBreakdown.map((event) => (
-              <div key={event.eventId} className="rounded border border-[color:var(--color-ink)]/10 p-5">
+              <div
+                key={event.eventId}
+                className="rounded border border-[color:var(--color-ink)]/10 p-5"
+              >
                 <p className="mb-3 font-serif text-lg">{event.title}</p>
                 <dl className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
                   <div>
-                    <dd className="font-serif text-2xl text-green-700">{event.attending}</dd>
-                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">Attending</dt>
+                    <dd className="font-serif text-2xl text-green-700">
+                      {event.attending}
+                    </dd>
+                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">
+                      Attending
+                    </dt>
                   </div>
                   <div>
-                    <dd className="font-serif text-2xl text-red-700">{event.declined}</dd>
-                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">Declined</dt>
+                    <dd className="font-serif text-2xl text-red-700">
+                      {event.declined}
+                    </dd>
+                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">
+                      Declined
+                    </dt>
                   </div>
                   <div>
-                    <dd className="font-serif text-2xl text-[color:var(--color-muted)]">{event.noResponse}</dd>
-                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">No response</dt>
+                    <dd className="font-serif text-2xl text-[color:var(--color-muted)]">
+                      {event.noResponse}
+                    </dd>
+                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">
+                      No response
+                    </dt>
                   </div>
                   <div>
                     <dd className="font-serif text-2xl">{event.total}</dd>
-                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">Total</dt>
+                    <dt className="mt-0.5 text-xs text-[color:var(--color-muted)]">
+                      Total
+                    </dt>
                   </div>
                 </dl>
               </div>

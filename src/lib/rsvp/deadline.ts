@@ -26,10 +26,14 @@ export function getRsvpDeadlineStatus(
   clock: Clock,
 ): ResultAsync<DeadlineStatus, DeadlineError> {
   return getSiteSetting(prisma, "rsvp_deadline")
-    .map((record) => computeDeadlineStatus(new Date(record.value.isoDate), clock.now()))
+    .map((record) =>
+      computeDeadlineStatus(new Date(record.value.isoDate), clock.now()),
+    )
     .orElse((error) => {
       if (error.kind === "not_found") {
-        return okAsync<DeadlineStatus, DeadlineError>(computeDeadlineStatus(null, clock.now()));
+        return okAsync<DeadlineStatus, DeadlineError>(
+          computeDeadlineStatus(null, clock.now()),
+        );
       }
       return errAsync<DeadlineStatus, DeadlineError>(error);
     });

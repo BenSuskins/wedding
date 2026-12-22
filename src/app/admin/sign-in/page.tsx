@@ -61,7 +61,8 @@ export default function AdminSignInPage() {
       {!hasOidc && !hasPassword && (
         <p className="text-[color:var(--color-muted)]">
           No authentication method configured. Set{" "}
-          <code className="text-sm">ADMIN_PASSWORD</code> or OIDC environment variables.
+          <code className="text-sm">ADMIN_PASSWORD</code> or OIDC environment
+          variables.
         </p>
       )}
     </main>

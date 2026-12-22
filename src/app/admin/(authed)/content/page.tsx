@@ -27,9 +27,19 @@ export default async function AdminContentListPage() {
     byKey.set(block.key, existing);
   }
 
-  const knownRows = KNOWN_KEYS.map((key) => ({ key, label: KNOWN_LABELS[key], locales: byKey.get(key) ?? [] }));
-  const extraKeys = [...byKey.keys()].filter((k) => !KNOWN_KEYS.includes(k as (typeof KNOWN_KEYS)[number]));
-  const extraRows = extraKeys.map((key) => ({ key, label: key, locales: byKey.get(key) ?? [] }));
+  const knownRows = KNOWN_KEYS.map((key) => ({
+    key,
+    label: KNOWN_LABELS[key],
+    locales: byKey.get(key) ?? [],
+  }));
+  const extraKeys = [...byKey.keys()].filter(
+    (k) => !KNOWN_KEYS.includes(k as (typeof KNOWN_KEYS)[number]),
+  );
+  const extraRows = extraKeys.map((key) => ({
+    key,
+    label: key,
+    locales: byKey.get(key) ?? [],
+  }));
   const rows = [...knownRows, ...extraRows];
 
   return (

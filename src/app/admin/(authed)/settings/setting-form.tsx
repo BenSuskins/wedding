@@ -15,12 +15,24 @@ export interface SettingFormProps {
 
 const initialState: SettingsFormState = {};
 
-export function SettingForm({ settingKey, label, inputType, currentValue, updatedAt }: SettingFormProps) {
-  const [state, formAction, isPending] = useActionState(saveSettingAction, initialState);
+export function SettingForm({
+  settingKey,
+  label,
+  inputType,
+  currentValue,
+  updatedAt,
+}: SettingFormProps) {
+  const [state, formAction, isPending] = useActionState(
+    saveSettingAction,
+    initialState,
+  );
   const justSaved = state.updatedKey === settingKey;
 
   return (
-    <form action={formAction} className="rounded border border-[color:var(--color-ink)]/10 p-5">
+    <form
+      action={formAction}
+      className="rounded border border-[color:var(--color-ink)]/10 p-5"
+    >
       <input type="hidden" name="key" value={settingKey} />
       <label
         htmlFor={settingKey}
@@ -37,7 +49,9 @@ export function SettingForm({ settingKey, label, inputType, currentValue, update
       />
       <div className="mt-3 flex items-center justify-between text-sm">
         <div className="text-[color:var(--color-muted)]">
-          {updatedAt ? `Last updated ${updatedAt.toLocaleString("en-GB")}` : "Never set"}
+          {updatedAt
+            ? `Last updated ${updatedAt.toLocaleString("en-GB")}`
+            : "Never set"}
         </div>
         <button
           type="submit"
@@ -47,10 +61,10 @@ export function SettingForm({ settingKey, label, inputType, currentValue, update
           {isPending ? "Saving…" : "Save"}
         </button>
       </div>
-      {justSaved ? (
-        <p className="mt-2 text-xs text-green-700">Saved.</p>
-      ) : null}
-      {state.error && (state.issues?.some((issue) => issue.path.includes(settingKey)) || !state.updatedKey) ? (
+      {justSaved ? <p className="mt-2 text-xs text-green-700">Saved.</p> : null}
+      {state.error &&
+      (state.issues?.some((issue) => issue.path.includes(settingKey)) ||
+        !state.updatedKey) ? (
         <div className="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
           {state.error}
         </div>

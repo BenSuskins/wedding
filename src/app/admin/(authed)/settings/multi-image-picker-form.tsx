@@ -45,7 +45,10 @@ export function MultiImagePickerForm({
   const [manualPath, setManualPath] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [state, formAction, isPending] = useActionState(saveSettingAction, initialState);
+  const [state, formAction, isPending] = useActionState(
+    saveSettingAction,
+    initialState,
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const justSaved = state.updatedKey === settingKey;
 
@@ -67,7 +70,9 @@ export function MultiImagePickerForm({
   }
 
   async function handleDelete(asset: ImageAssetRecord) {
-    const res = await fetch(`/api/admin/images/${asset.id}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/images/${asset.id}`, {
+      method: "DELETE",
+    });
     if (res.ok) {
       setAssets((previous) => previous.filter((a) => a.id !== asset.id));
       setSelectedPaths((previous) =>
@@ -85,7 +90,9 @@ export function MultiImagePickerForm({
     body.append("file", file);
     try {
       const res = await fetch("/api/admin/upload", { method: "POST", body });
-      const data = await res.json() as Partial<UploadedAsset & { error?: string }>;
+      const data = (await res.json()) as Partial<
+        UploadedAsset & { error?: string }
+      >;
       if (!res.ok) {
         setUploadError(data.error ?? "Upload failed");
         return;
@@ -103,7 +110,9 @@ export function MultiImagePickerForm({
         ...previous,
       ]);
       setSelectedPaths((previous) =>
-        previous.includes(uploaded.path) ? previous : [...previous, uploaded.path],
+        previous.includes(uploaded.path)
+          ? previous
+          : [...previous, uploaded.path],
       );
     } catch {
       setUploadError("Upload failed. Please try again.");
@@ -114,7 +123,10 @@ export function MultiImagePickerForm({
   }
 
   return (
-    <form action={formAction} className="rounded border border-[color:var(--color-ink)]/10 p-5">
+    <form
+      action={formAction}
+      className="rounded border border-[color:var(--color-ink)]/10 p-5"
+    >
       <input type="hidden" name="key" value={settingKey} />
       {selectedPaths.map((path) => (
         <input key={path} type="hidden" name={settingKey} value={path} />
@@ -124,7 +136,9 @@ export function MultiImagePickerForm({
         {label}
       </div>
       {description && (
-        <p className="mb-3 text-sm text-[color:var(--color-muted)]">{description}</p>
+        <p className="mb-3 text-sm text-[color:var(--color-muted)]">
+          {description}
+        </p>
       )}
 
       {selectedPaths.length > 0 ? (
@@ -175,7 +189,11 @@ export function MultiImagePickerForm({
                     title={asset.filename}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt={asset.filename} className="h-full w-full object-cover" />
+                    <img
+                      src={url}
+                      alt={asset.filename}
+                      className="h-full w-full object-cover"
+                    />
                   </button>
                   {isActive && (
                     <span className="pointer-events-none absolute left-0.5 top-0.5 rounded bg-[color:var(--color-cornflower)] px-1 text-xs text-white">
@@ -234,11 +252,15 @@ export function MultiImagePickerForm({
         </button>
       </div>
 
-      {uploadError && <p className="mb-3 text-sm text-red-700">{uploadError}</p>}
+      {uploadError && (
+        <p className="mb-3 text-sm text-red-700">{uploadError}</p>
+      )}
 
       <div className="mt-3 flex items-center justify-between text-sm">
         <div className="text-[color:var(--color-muted)]">
-          {updatedAt ? `Last updated ${updatedAt.toLocaleString("en-GB")}` : "Never set"}
+          {updatedAt
+            ? `Last updated ${updatedAt.toLocaleString("en-GB")}`
+            : "Never set"}
         </div>
         <button
           type="submit"
@@ -251,7 +273,8 @@ export function MultiImagePickerForm({
 
       {justSaved ? <p className="mt-2 text-xs text-green-700">Saved.</p> : null}
       {state.error &&
-      (state.issues?.some((issue) => issue.path.includes(settingKey)) || !state.updatedKey) ? (
+      (state.issues?.some((issue) => issue.path.includes(settingKey)) ||
+        !state.updatedKey) ? (
         <div className="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
           {state.error}
         </div>

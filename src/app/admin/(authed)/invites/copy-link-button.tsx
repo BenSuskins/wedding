@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 
-export function CopyLinkButton({ value, label = "Copy link" }: { value: string; label?: string }) {
+export function CopyLinkButton({
+  value,
+  label = "Copy link",
+}: {
+  value: string;
+  label?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   const handleClick = async () => {

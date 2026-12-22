@@ -36,7 +36,11 @@ async function resolveBaseUrl(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-export default async function InviteDetailPage({ params }: { params: Promise<Params> }) {
+export default async function InviteDetailPage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
   const { id } = await params;
   const [inviteResult, eventsResult, baseUrl] = await Promise.all([
     getInviteById(getPrismaClient(), id),
@@ -98,8 +102,8 @@ export default async function InviteDetailPage({ params }: { params: Promise<Par
           </form>
         </div>
         <p className="mt-3 text-xs text-[color:var(--color-muted)]">
-          Rotating the token invalidates the previous link. Use it if a link may have been shared
-          beyond this household.
+          Rotating the token invalidates the previous link. Use it if a link may
+          have been shared beyond this household.
         </p>
       </section>
 
@@ -112,9 +116,14 @@ export default async function InviteDetailPage({ params }: { params: Promise<Par
             plusOneAllowed: invite.plusOneAllowed,
             invitationSent: invite.invitationSent,
             adminNotes: invite.adminNotes ?? "",
-            eventIds: invite.eventAllowances.map((allowance) => allowance.eventId),
+            eventIds: invite.eventAllowances.map(
+              (allowance) => allowance.eventId,
+            ),
           }}
-          events={allEvents.map((event) => ({ id: event.id, title: event.title }))}
+          events={allEvents.map((event) => ({
+            id: event.id,
+            title: event.title,
+          }))}
         />
       </section>
 
@@ -123,22 +132,29 @@ export default async function InviteDetailPage({ params }: { params: Promise<Par
         <GuestsManager
           inviteId={invite.id}
           guests={invite.guests}
-          events={allEvents.map((event) => ({ id: event.id, title: event.title }))}
+          events={allEvents.map((event) => ({
+            id: event.id,
+            title: event.title,
+          }))}
         />
       </section>
 
-      {(invite.allergiesText || invite.songRequestText) ? (
+      {invite.allergiesText || invite.songRequestText ? (
         <section className="rounded border border-[color:var(--color-ink)]/10 p-5 space-y-3">
           <h3 className="font-serif text-xl">Dietary &amp; Song Request</h3>
           {invite.allergiesText ? (
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">Dietary notes</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+                Dietary notes
+              </p>
               <p className="mt-1 text-sm">{invite.allergiesText}</p>
             </div>
           ) : null}
           {invite.songRequestText ? (
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">Song request</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-[color:var(--color-muted)]">
+                Song request
+              </p>
               <p className="mt-1 text-sm">{invite.songRequestText}</p>
             </div>
           ) : null}
@@ -147,7 +163,10 @@ export default async function InviteDetailPage({ params }: { params: Promise<Par
 
       <section>
         <h3 className="font-serif text-xl text-red-800">Danger zone</h3>
-        <form action={deleteInviteAction.bind(null, invite.id)} className="mt-3">
+        <form
+          action={deleteInviteAction.bind(null, invite.id)}
+          className="mt-3"
+        >
           <button
             type="submit"
             className="rounded border border-red-300 px-4 py-2 text-sm text-red-800 hover:bg-red-50"

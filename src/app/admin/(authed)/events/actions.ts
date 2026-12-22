@@ -43,7 +43,10 @@ export async function createEventAction(
 
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     if (result.error.kind === "slug_taken") {
       return {
@@ -70,7 +73,10 @@ export async function updateEventAction(
 
   if (result.isErr()) {
     if (result.error.kind === "validation") {
-      return { error: "Please fix the highlighted fields.", issues: result.error.issues };
+      return {
+        error: "Please fix the highlighted fields.",
+        issues: result.error.issues,
+      };
     }
     if (result.error.kind === "slug_taken") {
       return {

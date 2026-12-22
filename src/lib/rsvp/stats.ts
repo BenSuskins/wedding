@@ -83,11 +83,16 @@ export function getDashboardStats(
         where: {
           deletedAt: null,
           guests: {
-            some: { deletedAt: null, rsvpResponses: { some: { deletedAt: null } } },
+            some: {
+              deletedAt: null,
+              rsvpResponses: { some: { deletedAt: null } },
+            },
           },
         },
       }),
-      prisma.guest.count({ where: { deletedAt: null, invite: { deletedAt: null } } }),
+      prisma.guest.count({
+        where: { deletedAt: null, invite: { deletedAt: null } },
+      }),
       prisma.guest.count({
         where: {
           deletedAt: null,
@@ -96,19 +101,36 @@ export function getDashboardStats(
         },
       }),
       prisma.rsvpResponse.count({
-        where: { deletedAt: null, attending: true, guest: { deletedAt: null, invite: { deletedAt: null } } },
+        where: {
+          deletedAt: null,
+          attending: true,
+          guest: { deletedAt: null, invite: { deletedAt: null } },
+        },
       }),
       prisma.rsvpResponse.count({
-        where: { deletedAt: null, attending: false, guest: { deletedAt: null, invite: { deletedAt: null } } },
+        where: {
+          deletedAt: null,
+          attending: false,
+          guest: { deletedAt: null, invite: { deletedAt: null } },
+        },
       }),
     ]),
     unexpectedError,
-  ).map(([totalInvites, invitesResponded, totalGuests, guestsResponded, guestsAttending, guestsDeclined]) => ({
-    totalInvites,
-    invitesResponded,
-    totalGuests,
-    guestsResponded,
-    guestsAttending,
-    guestsDeclined,
-  }));
+  ).map(
+    ([
+      totalInvites,
+      invitesResponded,
+      totalGuests,
+      guestsResponded,
+      guestsAttending,
+      guestsDeclined,
+    ]) => ({
+      totalInvites,
+      invitesResponded,
+      totalGuests,
+      guestsResponded,
+      guestsAttending,
+      guestsDeclined,
+    }),
+  );
 }

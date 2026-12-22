@@ -24,7 +24,9 @@ function sanitiseBasename(name: string): string {
 }
 
 function getUploadDir(): string {
-  return process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
+  return (
+    process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads")
+  );
 }
 
 export async function POST(req: Request): Promise<NextResponse> {
@@ -37,7 +39,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     formData = await req.formData();
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
 
   const file = formData.get("file");
@@ -50,7 +55,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   const hasAllowedExt = ALLOWED_EXTENSIONS.has(rawExt);
 
   if (!hasImageMime && !hasAllowedExt) {
-    return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Only image files are allowed" },
+      { status: 400 },
+    );
   }
 
   if (file.size > MAX_BYTES) {

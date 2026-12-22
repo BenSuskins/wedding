@@ -68,7 +68,9 @@ describe("invite service", () => {
     const invite = result._unsafeUnwrap();
     expect(invite.tokenVersion).toBe(1);
     expect(invite.guests).toHaveLength(2);
-    expect(invite.eventAllowances.map((allowance) => allowance.eventId)).toEqual([event.id]);
+    expect(
+      invite.eventAllowances.map((allowance) => allowance.eventId),
+    ).toEqual([event.id]);
   });
 
   it("rejects creation with no guests", async () => {
@@ -97,7 +99,9 @@ describe("invite service", () => {
     expect(updated.isOk()).toBe(true);
     expect(updated._unsafeUnwrap().rsvpMode).toBe("individual");
 
-    const replaced = await setInviteEventAllowances(harness.prisma, invite.id, [eventB.id]);
+    const replaced = await setInviteEventAllowances(harness.prisma, invite.id, [
+      eventB.id,
+    ]);
     expect(replaced.isOk()).toBe(true);
     expect(replaced._unsafeUnwrap()).toEqual([{ eventId: eventB.id }]);
   });
@@ -132,14 +136,18 @@ describe("invite service", () => {
     expect(renamed.isOk()).toBe(true);
     expect(renamed._unsafeUnwrap().displayName).toBe("Robert");
 
-    const softDeleted = await softDeleteGuest(harness.prisma, bob.id, invite.id);
+    const softDeleted = await softDeleteGuest(
+      harness.prisma,
+      bob.id,
+      invite.id,
+    );
     expect(softDeleted.isOk()).toBe(true);
 
     const reloaded = await getInviteById(harness.prisma, invite.id);
     expect(reloaded.isOk()).toBe(true);
-    expect(reloaded._unsafeUnwrap().guests.map((guest) => guest.displayName)).toEqual([
-      "Alice",
-    ]);
+    expect(
+      reloaded._unsafeUnwrap().guests.map((guest) => guest.displayName),
+    ).toEqual(["Alice"]);
   });
 
   it("lists invites with guest names, counts, event titles, and responded flag", async () => {
@@ -180,7 +188,11 @@ describe("invite service", () => {
     expect(stale.isErr()).toBe(true);
     expect(stale._unsafeUnwrapErr().kind).toBe("token_version_stale");
 
-    const malformed = await getInviteByToken(harness.prisma, signer, "not-a-token");
+    const malformed = await getInviteByToken(
+      harness.prisma,
+      signer,
+      "not-a-token",
+    );
     expect(malformed.isErr()).toBe(true);
     expect(malformed._unsafeUnwrapErr().kind).toBe("token_malformed");
   });
@@ -197,7 +209,9 @@ describe("invite service", () => {
     const deleted = await deleteInvite(harness.prisma, invite.id);
     expect(deleted.isOk()).toBe(true);
 
-    const row = await harness.prisma.invite.findUnique({ where: { id: invite.id } });
+    const row = await harness.prisma.invite.findUnique({
+      where: { id: invite.id },
+    });
     expect(row?.deletedAt).not.toBeNull();
 
     const fetched = await getInviteById(harness.prisma, invite.id);
@@ -205,6 +219,8 @@ describe("invite service", () => {
     expect(fetched._unsafeUnwrapErr().kind).toBe("not_found");
 
     const listed = await listInvites(harness.prisma);
-    expect(listed._unsafeUnwrap().find((i) => i.id === invite.id)).toBeUndefined();
+    expect(
+      listed._unsafeUnwrap().find((i) => i.id === invite.id),
+    ).toBeUndefined();
   });
 });

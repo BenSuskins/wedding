@@ -12,7 +12,10 @@ export async function requireAdminIdentity(): Promise<AdminIdentity> {
     throw new Error("Admin identity required but no session is active");
   }
   const label =
-    session.user.email ?? session.user.name ?? session.user.oidcSub ?? session.user.adminUserId;
+    session.user.email ??
+    session.user.name ??
+    session.user.oidcSub ??
+    session.user.adminUserId;
   return {
     adminUserId: session.user.adminUserId,
     oidcSub: session.user.oidcSub,

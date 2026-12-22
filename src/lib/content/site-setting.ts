@@ -30,7 +30,9 @@ export const siteSettingSchemas = {
   site_title: z.object({ title: z.string().trim().min(1).max(200) }),
   logo_text: z.object({ text: z.string().trim().min(1).max(100) }),
   page_title: z.object({ title: z.string().trim().min(1).max(200) }),
-  meta_description: z.object({ description: z.string().trim().min(1).max(500) }),
+  meta_description: z.object({
+    description: z.string().trim().min(1).max(500),
+  }),
   hero_pretitle: z.object({ text: z.string().trim().min(1).max(300) }),
   rsvp_heading: z.object({ text: z.string().trim().min(1).max(200) }),
   hero_image_path: z.object({ path: z.string().trim().min(1).max(500) }),
@@ -57,7 +59,8 @@ export type SiteSettingRecord = {
   [K in SiteSettingKey]: SiteSettingRecordFor<K>;
 }[SiteSettingKey];
 
-export type TypedSiteSettingRecord<K extends SiteSettingKey> = SiteSettingRecordFor<K>;
+export type TypedSiteSettingRecord<K extends SiteSettingKey> =
+  SiteSettingRecordFor<K>;
 
 function isKnownKey(key: string): key is SiteSettingKey {
   return (SITE_SETTING_KEYS as readonly string[]).includes(key);

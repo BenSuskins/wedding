@@ -11,13 +11,18 @@ const IP_REFILL = 60;
 const IP_REFILL_INTERVAL_MS = 60_000;
 
 declare global {
-  var __rsvpRateLimiters: {
-    byToken: RateLimiter;
-    byIp: RateLimiter;
-  } | undefined;
+  var __rsvpRateLimiters:
+    | {
+        byToken: RateLimiter;
+        byIp: RateLimiter;
+      }
+    | undefined;
 }
 
-export function getRsvpRateLimiters(): { byToken: RateLimiter; byIp: RateLimiter } {
+export function getRsvpRateLimiters(): {
+  byToken: RateLimiter;
+  byIp: RateLimiter;
+} {
   if (!globalThis.__rsvpRateLimiters) {
     globalThis.__rsvpRateLimiters = {
       byToken: createInMemoryRateLimiter(systemClock, {

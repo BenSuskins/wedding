@@ -22,7 +22,8 @@ function formatEventTime(date: Date): string {
   const minutes = date.getMinutes();
   const ampm = hours >= 12 ? "pm" : "am";
   const displayHours = hours > 12 ? hours - 12 : hours === 0 ? 12 : hours;
-  const displayMinutes = minutes === 0 ? "" : `.${String(minutes).padStart(2, "0")}`;
+  const displayMinutes =
+    minutes === 0 ? "" : `.${String(minutes).padStart(2, "0")}`;
   return `${displayHours}${displayMinutes}\u00a0${ampm}`;
 }
 
@@ -74,66 +75,92 @@ export default async function LandingPage() {
     listContentBlocks(prisma),
   ]);
 
-  const contentBlocks = contentBlocksResult.isOk() ? contentBlocksResult.value : [];
-  const blockByKeyLocale = new Map(contentBlocks.map((b) => [`${b.key}/${b.locale}`, b]));
+  const contentBlocks = contentBlocksResult.isOk()
+    ? contentBlocksResult.value
+    : [];
+  const blockByKeyLocale = new Map(
+    contentBlocks.map((b) => [`${b.key}/${b.locale}`, b]),
+  );
 
-  const coupleNames = siteTitleResult.isOk() ? siteTitleResult.value.value.title : "Our Wedding";
-  const logoText = logoTextResult.isOk() ? logoTextResult.value.value.text : coupleNames;
+  const coupleNames = siteTitleResult.isOk()
+    ? siteTitleResult.value.value.title
+    : "Our Wedding";
+  const logoText = logoTextResult.isOk()
+    ? logoTextResult.value.value.text
+    : coupleNames;
   const heroPretitle = heroPretitleResult.isOk()
     ? heroPretitleResult.value.value.text
     : "You are warmly invited to celebrate the marriage of";
-  const rsvpHeading = rsvpHeadingResult.isOk() ? rsvpHeadingResult.value.value.text : "Will you join us?";
-  const weddingDate = weddingDateResult.isOk() ? new Date(weddingDateResult.value.value.isoDate) : null;
-  const rsvpDeadline = rsvpDeadlineResult.isOk() ? new Date(rsvpDeadlineResult.value.value.isoDate) : null;
+  const rsvpHeading = rsvpHeadingResult.isOk()
+    ? rsvpHeadingResult.value.value.text
+    : "Will you join us?";
+  const weddingDate = weddingDateResult.isOk()
+    ? new Date(weddingDateResult.value.value.isoDate)
+    : null;
+  const rsvpDeadline = rsvpDeadlineResult.isOk()
+    ? new Date(rsvpDeadlineResult.value.value.isoDate)
+    : null;
   const heroImagePath = chooseHeroImagePath(
     heroImagesResult.isOk() ? heroImagesResult.value.value.paths : [],
     heroImageResult.isOk() ? heroImageResult.value.value.path : null,
   );
-  const ceremonyImagePath = ceremonyImageResult.isOk() ? ceremonyImageResult.value.value.path : null;
-  const receptionImagePath = receptionImageResult.isOk() ? receptionImageResult.value.value.path : null;
+  const ceremonyImagePath = ceremonyImageResult.isOk()
+    ? ceremonyImageResult.value.value.path
+    : null;
+  const receptionImagePath = receptionImageResult.isOk()
+    ? receptionImageResult.value.value.path
+    : null;
   const travelImagePath = travelImageResult.isOk()
     ? travelImageResult.value.value.path
     : "/images/country.jpg";
   const events = eventsResult.isOk() ? eventsResult.value : [];
-  const heroLocales = contentBlocks.filter((b) => b.key === "hero").map((b) => b.locale);
-  const introByLocale = heroLocales.length > 0
-    ? Object.fromEntries(
-        heroLocales.map((locale) => [
-          locale,
-          <RenderedMarkdown
-            key={locale}
-            source={blockByKeyLocale.get(`hero/${locale}`)?.bodyMarkdown ?? ""}
-            className="markdown-content"
-          />,
-        ]),
-      )
-    : {
-        en: (
-          <RenderedMarkdown
-            key="en"
-            source="We are so glad you can be with us. This little site holds everything you need to know for the day."
-            className="markdown-content"
-          />
-        ),
-      };
+  const heroLocales = contentBlocks
+    .filter((b) => b.key === "hero")
+    .map((b) => b.locale);
+  const introByLocale =
+    heroLocales.length > 0
+      ? Object.fromEntries(
+          heroLocales.map((locale) => [
+            locale,
+            <RenderedMarkdown
+              key={locale}
+              source={
+                blockByKeyLocale.get(`hero/${locale}`)?.bodyMarkdown ?? ""
+              }
+              className="markdown-content"
+            />,
+          ]),
+        )
+      : {
+          en: (
+            <RenderedMarkdown
+              key="en"
+              source="We are so glad you can be with us. This little site holds everything you need to know for the day."
+              className="markdown-content"
+            />
+          ),
+        };
 
-  const travelLocales = contentBlocks.filter((b) => b.key === "travel").map((b) => b.locale);
-  const faqLocales = contentBlocks.filter((b) => b.key === "faq").map((b) => b.locale);
+  const travelLocales = contentBlocks
+    .filter((b) => b.key === "travel")
+    .map((b) => b.locale);
+  const faqLocales = contentBlocks
+    .filter((b) => b.key === "faq")
+    .map((b) => b.locale);
 
-  const venues = events.reduce<{ name: string; address: string; mapUrl: string | null; type: string }[]>(
-    (acc, event) => {
-      if (!acc.find((v) => v.name === event.locationName)) {
-        acc.push({
-          name: event.locationName,
-          address: event.locationAddress,
-          mapUrl: event.locationMapUrl,
-          type: acc.length === 0 ? "Ceremony" : "Reception",
-        });
-      }
-      return acc;
-    },
-    [],
-  );
+  const venues = events.reduce<
+    { name: string; address: string; mapUrl: string | null; type: string }[]
+  >((acc, event) => {
+    if (!acc.find((v) => v.name === event.locationName)) {
+      acc.push({
+        name: event.locationName,
+        address: event.locationAddress,
+        mapUrl: event.locationMapUrl,
+        type: acc.length === 0 ? "Ceremony" : "Reception",
+      });
+    }
+    return acc;
+  }, []);
 
   const [firstLine, ...nameParts] = coupleNames.split(/\s*&\s*/);
   const secondName = nameParts.join(" & ");
@@ -170,7 +197,9 @@ export default async function LandingPage() {
   const faqByLocale = Object.fromEntries(
     faqLocales.map((locale) => [
       locale,
-      parseFaqMarkdown(blockByKeyLocale.get(`faq/${locale}`)?.bodyMarkdown ?? "").map((item, i) => ({
+      parseFaqMarkdown(
+        blockByKeyLocale.get(`faq/${locale}`)?.bodyMarkdown ?? "",
+      ).map((item, i) => ({
         question: item.question,
         answer: (
           <RenderedMarkdown
@@ -190,7 +219,8 @@ export default async function LandingPage() {
         aria-label="Site navigation"
         className="fixed left-0 right-0 top-0 z-[100] flex items-center justify-between px-[clamp(1.5rem,5vw,4rem)] pb-12 pt-5"
         style={{
-          background: "linear-gradient(to bottom, rgba(246,241,231,0.96) 0%, rgba(246,241,231,0) 100%)",
+          background:
+            "linear-gradient(to bottom, rgba(246,241,231,0.96) 0%, rgba(246,241,231,0) 100%)",
           backdropFilter: "blur(3px)",
           WebkitBackdropFilter: "blur(3px)",
         }}
@@ -223,10 +253,7 @@ export default async function LandingPage() {
       </nav>
 
       {/* HERO */}
-      <section
-        className="landing-hero-grid min-h-[100svh]"
-        aria-label="Hero"
-      >
+      <section className="landing-hero-grid min-h-[100svh]" aria-label="Hero">
         <div
           className="flex flex-col justify-center"
           style={{
@@ -241,9 +268,7 @@ export default async function LandingPage() {
             {heroPretitle}
           </p>
 
-          <h1
-            className="mb-8 font-serif text-[length:clamp(3.5rem,2.4rem+5vw,7rem)] font-[300] italic leading-[1.05] tracking-[-0.01em] text-[color:var(--color-ink)]"
-          >
+          <h1 className="mb-8 font-serif text-[length:clamp(3.5rem,2.4rem+5vw,7rem)] font-[300] italic leading-[1.05] tracking-[-0.01em] text-[color:var(--color-ink)]">
             {firstLine}
             <em className="block text-[0.55em] not-italic font-[400] tracking-[0.04em] text-[color:var(--color-muted)] my-[0.4em]">
               &amp;
@@ -256,7 +281,9 @@ export default async function LandingPage() {
               className="mb-8 text-[length:clamp(1rem,0.95rem+0.25vw,1.125rem)] font-[600] tracking-[0.1em] text-[color:var(--color-peach)]"
               style={{ fontVariant: "small-caps" }}
             >
-              <time dateTime={weddingDate?.toISOString()}>{formattedWeddingDate}</time>
+              <time dateTime={weddingDate?.toISOString()}>
+                {formattedWeddingDate}
+              </time>
             </p>
           ) : null}
 
@@ -338,14 +365,14 @@ export default async function LandingPage() {
                 className="landing-schedule-item group border-b border-[color:var(--color-ink)]/10 py-10 first:border-t transition-colors hover:bg-[oklch(from_var(--color-peach)_l_c_h_/_0.05)]"
               >
                 <div>
-                  <h3
-                    className="mb-[0.3rem] font-serif text-[length:clamp(1.5rem,1.3rem+1vw,2.1rem)] font-[400] leading-[1.15] transition-colors group-hover:text-[color:var(--color-cornflower)]"
-                  >
+                  <h3 className="mb-[0.3rem] font-serif text-[length:clamp(1.5rem,1.3rem+1vw,2.1rem)] font-[400] leading-[1.15] transition-colors group-hover:text-[color:var(--color-cornflower)]">
                     {event.title}
                   </h3>
                   <p className="mb-[0.6rem] text-[length:clamp(1rem,0.95rem+0.25vw,1.125rem)] italic text-[color:var(--color-muted)]">
                     {event.locationName}
-                    {event.locationAddress ? `, ${event.locationAddress.split(",")[0]}` : ""}
+                    {event.locationAddress
+                      ? `, ${event.locationAddress.split(",")[0]}`
+                      : ""}
                   </p>
                   {event.descriptionMarkdown ? (
                     <p className="max-w-[52ch] text-[length:clamp(0.75rem,0.7rem+0.25vw,0.875rem)] leading-[1.6] text-[color:var(--color-muted)]">
@@ -393,15 +420,23 @@ export default async function LandingPage() {
 
             <div className="landing-two-col gap-[clamp(2rem,4vw,4rem)] items-start">
               {venues.slice(0, 2).map((venue, i) => {
-                const imagePath = i === 0 ? ceremonyImagePath : receptionImagePath;
+                const imagePath =
+                  i === 0 ? ceremonyImagePath : receptionImagePath;
                 return (
                   <article
                     key={venue.name}
                     className={i === 1 ? "landing-venue-offset" : undefined}
-                    style={i === 1 ? { marginTop: "clamp(3rem,8vw,7rem)" } : undefined}
+                    style={
+                      i === 1
+                        ? { marginTop: "clamp(3rem,8vw,7rem)" }
+                        : undefined
+                    }
                   >
                     {imagePath ? (
-                      <div className="relative mb-6 w-full" style={{ aspectRatio: "4/5" }}>
+                      <div
+                        className="relative mb-6 w-full"
+                        style={{ aspectRatio: "4/5" }}
+                      >
                         <Image
                           src={imagePath}
                           alt={venue.name}
@@ -412,7 +447,10 @@ export default async function LandingPage() {
                     ) : (
                       <div
                         className="mb-6 w-full"
-                        style={{ aspectRatio: "4/5", background: "var(--color-paper)" }}
+                        style={{
+                          aspectRatio: "4/5",
+                          background: "var(--color-paper)",
+                        }}
                       />
                     )}
                     <p
@@ -421,9 +459,7 @@ export default async function LandingPage() {
                     >
                       {venue.type}
                     </p>
-                    <h3
-                      className="mb-2 font-serif text-[length:clamp(1.5rem,1.3rem+1vw,2.1rem)] font-[400] leading-[1.2] transition-colors hover:text-[color:var(--color-cornflower)]"
-                    >
+                    <h3 className="mb-2 font-serif text-[length:clamp(1.5rem,1.3rem+1vw,2.1rem)] font-[400] leading-[1.2] transition-colors hover:text-[color:var(--color-cornflower)]">
                       {venue.name}
                     </h3>
                     <address className="mb-4 text-[length:clamp(0.75rem,0.7rem+0.25vw,0.875rem)] italic leading-[1.6] text-[color:var(--color-muted)] not-italic">
@@ -487,32 +523,36 @@ export default async function LandingPage() {
       {/* RSVP CTA */}
       <section
         className="py-[clamp(5rem,10vw,10rem)] text-center"
-        style={{ background: "oklch(from var(--color-cornflower) l c h / 0.05)" }}
+        style={{
+          background: "oklch(from var(--color-cornflower) l c h / 0.05)",
+        }}
         aria-label="RSVP"
       >
         <div className="mx-auto max-w-[1140px] px-[clamp(1.5rem,5vw,4rem)]">
           <div className="mb-10 flex justify-center">
             <Sprig variant="rsvp" />
           </div>
-          <h2
-            className="mb-5 font-serif text-[length:clamp(2.8rem,2rem+3.5vw,5rem)] font-[300] italic leading-[1.1] text-[color:var(--color-ink)]"
-          >
+          <h2 className="mb-5 font-serif text-[length:clamp(2.8rem,2rem+3.5vw,5rem)] font-[300] italic leading-[1.1] text-[color:var(--color-ink)]">
             {rsvpHeading}
           </h2>
           {formattedRsvpDeadline ? (
             <p className="mx-auto mb-10 max-w-[42ch] leading-[1.65] text-[color:var(--color-muted)]">
               Please reply by{" "}
-              <time dateTime={rsvpDeadline?.toISOString()}>{formattedRsvpDeadline}</time>. Use
-              the personal link in your invitation to let us know you are coming.
+              <time dateTime={rsvpDeadline?.toISOString()}>
+                {formattedRsvpDeadline}
+              </time>
+              . Use the personal link in your invitation to let us know you are
+              coming.
             </p>
           ) : (
             <p className="mx-auto mb-10 max-w-[42ch] leading-[1.65] text-[color:var(--color-muted)]">
-              Use the personal link in your invitation to let us know you are coming.
+              Use the personal link in your invitation to let us know you are
+              coming.
             </p>
           )}
           <p className="mt-5 text-[length:clamp(0.75rem,0.7rem+0.25vw,0.875rem)] italic text-[color:var(--color-muted)] opacity-70">
-            The RSVP form is linked to your invitation. If you have lost your link, please get in
-            touch directly.
+            The RSVP form is linked to your invitation. If you have lost your
+            link, please get in touch directly.
           </p>
         </div>
       </section>
@@ -523,9 +563,7 @@ export default async function LandingPage() {
         style={{ padding: "2.5rem clamp(1.5rem,5vw,4rem)" }}
       >
         <Sprig variant="footer" />
-        <span
-          className="font-serif text-[length:clamp(1.2rem,1.1rem+0.5vw,1.5rem)] font-[300] italic text-[color:var(--color-cornflower)] opacity-60"
-        >
+        <span className="font-serif text-[length:clamp(1.2rem,1.1rem+0.5vw,1.5rem)] font-[300] italic text-[color:var(--color-cornflower)] opacity-60">
           {coupleNames}
         </span>
         {formattedWeddingDate ? (
@@ -533,7 +571,9 @@ export default async function LandingPage() {
             className="text-[length:clamp(0.75rem,0.7rem+0.25vw,0.875rem)] tracking-[0.1em] text-[color:var(--color-muted)]"
             style={{ fontVariant: "small-caps" }}
           >
-            <time dateTime={weddingDate?.toISOString()}>{formattedWeddingDate}</time>
+            <time dateTime={weddingDate?.toISOString()}>
+              {formattedWeddingDate}
+            </time>
           </span>
         ) : null}
       </footer>

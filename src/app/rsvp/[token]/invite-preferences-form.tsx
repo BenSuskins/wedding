@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 
-import { emptyRsvpActionState, type RsvpActionState } from "./rsvp-action-state";
+import {
+  emptyRsvpActionState,
+  type RsvpActionState,
+} from "./rsvp-action-state";
 import { updateInvitePreferencesAction } from "./actions";
 
 interface InvitePreferencesFormProps {
@@ -11,10 +14,17 @@ interface InvitePreferencesFormProps {
   disabled: boolean;
 }
 
-export function InvitePreferencesForm({ token, existing, disabled }: InvitePreferencesFormProps) {
+export function InvitePreferencesForm({
+  token,
+  existing,
+  disabled,
+}: InvitePreferencesFormProps) {
   const bound = async (prev: RsvpActionState, data: FormData) =>
     updateInvitePreferencesAction(token, prev, data);
-  const [state, action, isPending] = useActionState(bound, emptyRsvpActionState);
+  const [state, action, isPending] = useActionState(
+    bound,
+    emptyRsvpActionState,
+  );
 
   return (
     <form
@@ -55,7 +65,9 @@ export function InvitePreferencesForm({ token, existing, disabled }: InvitePrefe
           {state.error ? (
             <span className="text-red-700">{state.error}</span>
           ) : state.notice ? (
-            <span className="text-[color:var(--color-muted)]">{state.notice}</span>
+            <span className="text-[color:var(--color-muted)]">
+              {state.notice}
+            </span>
           ) : null}
         </div>
         <button
