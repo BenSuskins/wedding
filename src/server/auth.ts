@@ -5,6 +5,7 @@ import NextAuth, {
 } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
+import { createAdminPasswordCheck } from "@/server/admin-password";
 import { authConfig } from "@/server/auth.config";
 import { getPrismaClient } from "@/server/db";
 import { getAuthEnv } from "@/server/env";
@@ -41,17 +42,19 @@ function buildProviders(env: AuthEnv): NextAuthConfig["providers"] {
       clientSecret: env.oidcClientSecret,
       checks: ["pkce", "state"],
     });
-  if (env.adminPassword)
+  if (env.adminPassword) {
+    const isAdminPassword = createAdminPasswordCheck(env.adminPassword);
     providers.push(
       Credentials({
         id: "credentials",
         credentials: { password: {} },
         authorize(credentials) {
-          if (credentials.password !== env.adminPassword) return null;
+          if (!isAdminPassword(credentials.password)) return null;
           return { id: credentialsSub, name: "Admin" };
         },
       }),
     );
+  }
   return providers;
 }
 
