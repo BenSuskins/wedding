@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: "24"
+  NODE_VERSION: "26"
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
     name: lint · typecheck · build
     uses: ./.github/workflows/verify-js.yml
     with:
-      node-version: '24'
+      node-version: '26'
       scripts: |
         bun run lint
         bun run format:check
@@ -35,7 +35,7 @@ jobs:
     name: unit tests
     uses: ./.github/workflows/verify-js.yml
     with:
-      node-version: '24'
+      node-version: '26'
       scripts: |
         bun run test
 
@@ -43,7 +43,7 @@ jobs:
     name: contract tests (Testcontainers)
     uses: ./.github/workflows/verify-js.yml
     with:
-      node-version: '24'
+      node-version: '26'
       scripts: |
         bun run test:contract
 
