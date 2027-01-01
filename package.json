@@ -47,7 +47,7 @@
     "pg": "^8.23.1",
     "postcss": "^8.5.32",
     "prettier": "^3.10.3",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "tailwindcss": "^4.3.4",
     "testcontainers": "^12.2.3",
     "typescript": "^6.0.3",
